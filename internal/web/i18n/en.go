@@ -58,6 +58,23 @@ var en = map[string]string{
 	"flash.queued":        "Review queued.",
 	"flash.queue_failed":  "Could not queue review.",
 	"flash.invalid_pr":    "Invalid PR number.",
+	"flash.repo_deleted":  "Unregistered %s.",
+	"flash.repo_deleted_cleanup_warn": "Unregistered %s, but some local data could not be removed.",
+
+	"btn.delete_registration": "Unregister",
+
+	"repo.danger_zone":             "Danger zone",
+	"repo.delete_scope_remote":     "This removes only the registration from ocr-mng. The repository on GitHub or Gitea is not deleted.",
+	"repo.delete_irreversible":     "This cannot be undone.",
+	"repo.delete_dialog_title":     "Unregister repo",
+	"repo.delete_item_history":     "Review run history (including OCR results)",
+	"repo.delete_item_pat":         "Repo PAT",
+	"repo.delete_item_mirror":      "Repo mirror",
+	"repo.delete_item_worktree":    "Worktrees",
+	"repo.delete_confirm_label":    "Type the repository name to confirm (Owner/Name)",
+	"repo.delete_blocked_active":   "Cannot delete while a review is in progress or queued",
+	"repo.delete_error_active":     "Cannot delete while a review is running or queued",
+	"repo.delete_error_confirm":    "Repository name does not match",
 
 	"table.id":       "ID",
 	"table.repo":     "Repo",
