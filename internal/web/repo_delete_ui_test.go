@@ -57,7 +57,7 @@ func TestRepoEdit_deleteZoneBlockedByActiveRun(t *testing.T) {
 	if !strings.Contains(body, `class="danger-zone-hint"`) {
 		t.Fatalf("hint element missing")
 	}
-	if !strings.Contains(body, ".danger-zone-hint { color: #6b7280;") {
+	if !strings.Contains(body, ".danger-zone .danger-zone-hint { color: #6b7280;") {
 		t.Fatalf("blocked hint should use muted helper color")
 	}
 }
