@@ -38,11 +38,23 @@ button.btn.danger[disabled] {
 .danger-zone h2 { margin-top: 0; color: #b91c1c; font-size: 1.1rem; }
 .danger-zone-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; margin-top: .5rem; }
 .danger-zone-hint { color: #b91c1c; font-size: .95rem; }
-.repo-delete-dialog { border: 0; border-radius: 8px; padding: 1.25rem; max-width: min(28rem, calc(100vw - 32px)); box-shadow: 0 8px 30px rgba(0,0,0,.2); }
+.repo-delete-dialog {
+  border: 0; border-radius: 8px; padding: 1.25rem; box-sizing: border-box;
+  box-shadow: 0 8px 30px rgba(0,0,0,.2);
+}
+.repo-delete-dialog[open] {
+  position: fixed; top: 50%;
+  left: max(16px, calc((100vw - min(28rem, calc(100vw - 32px))) / 2)) !important;
+  width: calc(100vw - 32px) !important;
+  max-width: min(28rem, calc(100vw - 32px)) !important;
+  right: auto !important; margin: 0 !important;
+  transform: translateY(-50%); max-height: calc(100vh - 32px); overflow: auto;
+}
 .repo-delete-irreversible { color: #b91c1c; font-weight: 700; margin: .75rem 0 0; }
 .repo-delete-dialog::backdrop { background: rgba(0,0,0,.45); }
 .repo-delete-dialog ul { margin: .75rem 0; padding-left: 1.25rem; }
-.repo-delete-dialog label { font-weight: 600; }
+.repo-delete-dialog label.confirm-delete-label { font-weight: 400; }
+.repo-delete-dialog label.confirm-delete-label strong { font-weight: 700; }
 .repo-delete-dialog input { margin-top: .35rem; }
 .btn:hover { filter: brightness(0.92); }
 .btn:focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
@@ -449,7 +461,7 @@ none.addEventListener("click",function(e){e.preventDefault();boxes().forEach(fun
 <p class="repo-delete-irreversible">{{.L.T "repo.delete_irreversible"}}</p>
 {{if .DeleteDialogErr}}<div class="flash error" role="alert">{{.DeleteDialogErr}}</div>{{end}}
 <form method="post" action="/repos/{{.Repo.ID}}/delete" id="repo-delete-form">
-<label for="confirm_name" id="confirm_name_label">{{.L.T "repo.delete_confirm_before"}}<strong>{{.RepoConfirmName}}</strong>{{.L.T "repo.delete_confirm_after"}}</label>
+<label for="confirm_name" id="confirm_name_label" class="confirm-delete-label">{{.L.T "repo.delete_confirm_before"}}<strong>{{.RepoConfirmName}}</strong>{{.L.T "repo.delete_confirm_after"}}</label>
 <input id="confirm_name" name="confirm_name" autocomplete="off" spellcheck="false" data-expected="{{.RepoConfirmName}}" aria-labelledby="confirm_name_label">
 <p class="btn-row">
 <button type="button" class="btn secondary" id="repo-delete-cancel" autofocus>{{.L.T "btn.cancel"}}</button>

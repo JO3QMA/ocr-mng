@@ -73,8 +73,8 @@ func TestRepoEdit_deleteDialogSubmitInitiallyDisabled(t *testing.T) {
 	if !strings.Contains(body, "submitBtn.disabled=!ok") {
 		t.Fatalf("sync script should toggle disabled from confirm match")
 	}
-	if !strings.Contains(body, "<strong>acme/app</strong>") {
-		t.Fatalf("confirm label should show escaped Owner/Name in strong")
+	if !strings.Contains(body, `class="confirm-delete-label"`) || !strings.Contains(body, "<strong>acme/app</strong>") {
+		t.Fatalf("confirm label should show escaped Owner/Name in strong only")
 	}
 	if !strings.Contains(body, "次のデータも一緒に削除されます：") {
 		t.Fatalf("delete items intro missing")
