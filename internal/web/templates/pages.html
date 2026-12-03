@@ -37,20 +37,20 @@ button.btn.danger[disabled] {
 .danger-zone { border: 1px solid #fecaca; margin-top: 1rem; }
 .danger-zone h2 { margin-top: 0; color: #b91c1c; font-size: 1.1rem; }
 .danger-zone-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; margin-top: .5rem; }
-.danger-zone-hint { color: #b91c1c; font-size: .95rem; }
+.danger-zone-hint { color: #6b7280; font-size: .95rem; }
 .repo-delete-dialog {
   border: 0; border-radius: 8px; padding: 1.25rem; box-sizing: border-box;
   box-shadow: 0 8px 30px rgba(0,0,0,.2);
 }
-.repo-delete-dialog[open] {
+dialog.repo-delete-dialog[open] {
   position: fixed; top: 50%;
-  left: max(16px, calc((100vw - min(28rem, calc(100vw - 32px))) / 2)) !important;
-  width: calc(100vw - 32px) !important;
-  max-width: min(28rem, calc(100vw - 32px)) !important;
-  right: auto !important; margin: 0 !important;
+  left: max(16px, calc((100vw - min(28rem, calc(100vw - 32px))) / 2));
+  width: calc(100vw - 32px);
+  max-width: min(28rem, calc(100vw - 32px));
+  right: auto; margin: 0;
   transform: translateY(-50%); max-height: calc(100vh - 32px); overflow: auto;
 }
-.repo-delete-irreversible { color: #b91c1c; font-weight: 700; margin: .75rem 0 0; }
+.repo-delete-irreversible { color: #b91c1c; font-weight: 700; margin: .75rem 0 12px; }
 .repo-delete-dialog::backdrop { background: rgba(0,0,0,.45); }
 .repo-delete-dialog ul { margin: .75rem 0; padding-left: 1.25rem; }
 .repo-delete-dialog label.confirm-delete-label { font-weight: 400; }

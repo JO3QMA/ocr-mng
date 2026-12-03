@@ -57,6 +57,9 @@ func TestRepoEdit_deleteZoneBlockedByActiveRun(t *testing.T) {
 	if !strings.Contains(body, `class="danger-zone-hint"`) {
 		t.Fatalf("hint element missing")
 	}
+	if !strings.Contains(body, ".danger-zone-hint { color: #6b7280;") {
+		t.Fatalf("blocked hint should use muted helper color")
+	}
 }
 
 func TestRepoEdit_deleteDialogSubmitInitiallyDisabled(t *testing.T) {
@@ -81,6 +84,9 @@ func TestRepoEdit_deleteDialogSubmitInitiallyDisabled(t *testing.T) {
 	}
 	if !strings.Contains(body, `class="repo-delete-irreversible"`) {
 		t.Fatalf("irreversible warning placement missing")
+	}
+	if !strings.Contains(body, "margin: .75rem 0 12px") {
+		t.Fatalf("spacing before confirm label should be 12px below irreversible")
 	}
 	if !strings.Contains(body, "btn.danger:disabled") || !strings.Contains(body, "#e5e7eb") {
 		t.Fatalf("disabled danger button styles should be present")
