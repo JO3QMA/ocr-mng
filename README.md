@@ -8,7 +8,7 @@ GitHub / Gitea 上の Pull Request を [Open Code Review](https://github.com/ali
 
 ## Features
 
-- Registered Git Host（GitHub / Gitea）と Registered Repo の管理
+- Registered Git Host（GitHub / Gitea）と Registered Repo の管理（登録削除で ocr-mng からの登録のみ解除）
 - Trigger Label 付与（off→on）または WebUI からの手動起動で Review Run
 - LLM Provider / Model 台帳と LLM Rotation（round-robin）
 - Review Comment Mode（インライン / Markdown コメント）と Zero-Finding Approval
