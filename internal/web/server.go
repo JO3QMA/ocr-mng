@@ -24,6 +24,7 @@ type Server struct {
 	store     *store.Store
 	engine    *review.Engine
 	ocrBinary string
+	dataDir   string
 }
 
 type page struct {
@@ -37,17 +38,25 @@ func (s *Server) page(r *http.Request, titleKey string) page {
 	gs, _ := s.store.GetGlobalSettings(r.Context())
 	loc := i18n.New(gs.UILanguage)
 	p := page{Lang: gs.UILanguage, L: loc, Title: loc.T(titleKey)}
-	if fk := r.URL.Query().Get("flash"); fk != "" {
+	name := r.URL.Query().Get("deleted_repo")
+	fk := r.URL.Query().Get("flash")
+	if name != "" {
+		if fk == "repo_deleted_cleanup_warn" {
+			p.Flash = fmt.Sprintf(loc.T("flash.repo_deleted_cleanup_warn"), name)
+		} else {
+			p.Flash = fmt.Sprintf(loc.T("flash.repo_deleted"), name)
+		}
+	} else if fk != "" {
 		p.Flash = loc.T("flash." + fk)
 	}
 	return p
 }
 
-func New(adminUser, adminPass string, st *store.Store, engine *review.Engine, ocrBinary string) *Server {
+func New(adminUser, adminPass string, st *store.Store, engine *review.Engine, ocrBinary, dataDir string) *Server {
 	return &Server{
 		adminUser: adminUser, adminPass: adminPass,
 		store: st, engine: engine,
-		ocrBinary: ocrBinary,
+		ocrBinary: ocrBinary, dataDir: dataDir,
 	}
 }
 
@@ -78,6 +87,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /repos/{id}", s.auth(s.repoUpdate))
 	mux.HandleFunc("GET /repos/{id}/runs", s.auth(s.repoRuns))
 	mux.HandleFunc("POST /repos/{id}/review", s.auth(s.repoManualReview))
+	mux.HandleFunc("POST /repos/{id}/delete", s.auth(s.repoDelete))
 	mux.HandleFunc("GET /runs", s.auth(s.runsList))
 	mux.HandleFunc("GET /runs/{id}", s.auth(s.runDetail))
 	mux.HandleFunc("GET /settings", s.auth(s.settingsForm))
@@ -238,7 +248,8 @@ func (s *Server) repoEdit(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
-	s.renderRepoForm(w, r, rv, hosts, nil, "", "", fmt.Sprintf("/repos/%d", id), "page.edit_repo", true)
+	s.renderRepoFormEx(w, r, rv, hosts, "", "", fmt.Sprintf("/repos/%d", id), "page.edit_repo", true,
+		false, "", "")
 }
 
 func (s *Server) repoUpdate(w http.ResponseWriter, r *http.Request) {
@@ -273,6 +284,11 @@ func (s *Server) formErr(r *http.Request, err error) string {
 }
 
 func (s *Server) renderRepoForm(w http.ResponseWriter, r *http.Request, repo store.RepoView, hosts []store.GitHost, llmOpts []llmPairOption, errMsg, repoURL, action, titleKey string, showClear bool) {
+	s.renderRepoFormEx(w, r, repo, hosts, errMsg, repoURL, action, titleKey, showClear, false, "", "")
+}
+
+func (s *Server) renderRepoFormEx(w http.ResponseWriter, r *http.Request, repo store.RepoView, hosts []store.GitHost, errMsg, repoURL, action, titleKey string, showClear bool, openDeleteDialog bool, deleteDialogErr, deleteDialogFlag string) {
+	var llmOpts []llmPairOption
 	poll := ""
 	if repo.PollIntervalSeconds != nil {
 		poll = strconv.Itoa(*repo.PollIntervalSeconds)
@@ -292,21 +308,35 @@ func (s *Server) renderRepoForm(w http.ResponseWriter, r *http.Request, repo sto
 		}
 	}
 	p := s.page(r, titleKey)
+	deleteBlocked, deleteBlockReason := false, ""
+	if repo.ID > 0 {
+		deleteBlocked, deleteBlockReason = s.repoDeleteBlockedReason(r.Context(), repo.ID, p.L)
+	}
+	open := openDeleteDialog || deleteDialogFlag == "1" || deleteDialogErr != ""
 	render(w, "repo_form", struct {
 		page
-		Repo         store.RepoView
-		Hosts        []store.GitHost
-		LLMRotation  llmRotationWidget
-		FormTitle    string
-		Action       string
-		ErrMsg       string
-		RepoURL      string
-		PollInterval string
-		ShowClearPAT bool
+		Repo              store.RepoView
+		Hosts             []store.GitHost
+		LLMRotation       llmRotationWidget
+		FormTitle         string
+		Action            string
+		ErrMsg            string
+		RepoURL           string
+		PollInterval      string
+		ShowClearPAT      bool
+		ShowDeleteZone    bool
+		RepoConfirmName   string
+		DeleteBlocked     bool
+		DeleteBlockReason string
+		DeleteDialogErr   string
+		OpenDeleteDialog  bool
 	}{
 		page: p, Repo: repo, Hosts: hosts,
 		LLMRotation: buildLLMRotationWidget(p.L, "llm_pairs", false, llmOpts, repo.EffectiveLLMRotation()),
-		FormTitle:   p.Title, Action: action, ErrMsg: errMsg, RepoURL: repoURL, PollInterval: poll, ShowClearPAT: showClear,
+		FormTitle: p.Title, Action: action, ErrMsg: errMsg, RepoURL: repoURL, PollInterval: poll, ShowClearPAT: showClear,
+		ShowDeleteZone: repo.ID > 0, RepoConfirmName: store.RepoDisplayName(repo.Owner, repo.Name),
+		DeleteBlocked: deleteBlocked, DeleteBlockReason: deleteBlockReason,
+		DeleteDialogErr: deleteDialogErr, OpenDeleteDialog: open,
 	})
 }
 

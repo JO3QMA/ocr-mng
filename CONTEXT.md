@@ -52,6 +52,10 @@ _Avoid_: ユーザー, オペレーター（曖昧）
 Review Manager に登録され、ポーリング・OCR レビューの対象となる Git リポジトリ。Trigger Label や Repo 固有設定を持つ。Administrator 向けの識別表示は `Owner/Name`（例: `acme/app`）とし、内部通番（Repo ID）は表示の主ラベルにしない。登録・編集の入力は Repo URL から Owner/Name を得る。
 _Avoid_: 監視対象, ターゲットリポジトリ, リポジトリ名（Owner なしの Name 単独を指す用法）
 
+**Registered Repo Unregister**:
+WebUI から Registered Repo の登録だけを Review Manager から取り除く操作。GitHub / Gitea 上のリポジトリ本体・PR・コメントは変更しない。Registered Git Host は残る。DB では Registered Repo 行と、Review Run 履歴・Pull Request Snapshot・暗号化 Repo PAT 等をカスケード削除し、その後 `RM_DATA_DIR` 内の Repo Mirror・Worktree・OCR 出力を清掃する。`pending` または `running` の Review Run がある間は拒否する。
+_Avoid_: リポジトリ削除（リモートを消す意）, アンインストール
+
 **Repo URL**:
 Registered Repo の登録・編集フォームで Administrator が貼る HTTPS のリポジトリ URL（Web または末尾 `.git` の clone 形）。選択中の Registered Git Host の WebBaseURL（正規化後）配下にあり、接頭辞除去後の path がちょうど Owner と Name の 2 セグメントであるものだけを受け付ける。query と fragment は無視してパースする。userinfo（`user:token@`）付きは受け付けない。識別表示の正本ではなく、保存時に Owner/Name へ分解する。編集時の初期表示は WebBaseURL と Owner/Name から組み立てた HTTPS URL（末尾 `.git` なし）とする。
 _Avoid_: Clone URL（入力専用名として単独で使う用法）, リポジトリ名, Owner（フォーム欄としての分割入力）
