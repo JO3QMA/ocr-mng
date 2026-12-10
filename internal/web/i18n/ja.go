@@ -133,6 +133,18 @@ var ja = map[string]string{
 	"yes":                                     "はい",
 	"no":                                      "いいえ",
 
+	"form.required": "必須",
+
+	"status.success": "成功",
+	"status.failed":  "失敗",
+	"status.running": "実行中",
+	"status.pending": "待機中",
+
+	"trigger.label":  "ラベル",
+	"trigger.manual": "手動",
+
+	"run_detail.title_fmt": "レビュー実行 #%d",
+
 	"form.name":                            "名前",
 	"form.kind":                            "種別",
 	"form.builtin_preset":                  "Builtin テンプレート（kind=builtin のとき）",
@@ -180,6 +192,7 @@ var ja = map[string]string{
 	"form.enabled":                         "有効",
 	"form.llm_pair":                        "LLM プロバイダー / モデル",
 	"form.llm_rotation":                    "LLM Rotation Set",
+	"form.llm_rotation_row":                "LLM Rotation 行",
 	"form.llm_pair_global":                 "（グローバル設定に従う）",
 	"form.llm_pair_add":                    "組を追加",
 	"form.llm_pair_clear_row":              "（この行を削除）",

@@ -133,6 +133,18 @@ var en = map[string]string{
 	"yes":                                     "yes",
 	"no":                                      "no",
 
+	"form.required": "Required",
+
+	"status.success": "Success",
+	"status.failed":  "Failed",
+	"status.running": "Running",
+	"status.pending": "Pending",
+
+	"trigger.label":  "Label",
+	"trigger.manual": "Manual",
+
+	"run_detail.title_fmt": "Review Run #%d",
+
 	"form.name":                            "Name",
 	"form.kind":                            "Kind",
 	"form.builtin_preset":                  "Builtin preset (when kind=builtin)",
@@ -180,6 +192,7 @@ var en = map[string]string{
 	"form.enabled":                         "Enabled",
 	"form.llm_pair":                        "LLM provider / model",
 	"form.llm_rotation":                    "LLM Rotation Set",
+	"form.llm_rotation_row":                "LLM rotation row",
 	"form.llm_pair_global":                 "(use global default)",
 	"form.llm_pair_add":                    "Add pair",
 	"form.llm_pair_clear_row":              "(remove this row)",

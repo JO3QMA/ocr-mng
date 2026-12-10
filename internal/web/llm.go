@@ -205,13 +205,18 @@ type llmRotationUILabels struct {
 	Add        string
 	NoAdd      string
 	RequireMin string
+	RowPrefix  string
 }
 
 func buildLLMRotationWidget(l i18n.Localizer, fieldName string, requireMin bool, opts []llmPairOption, pairs []store.LLMPair) llmRotationWidget {
+	values := llmRotationValues(pairs)
+	if len(values) == 0 {
+		values = []string{"0:0"}
+	}
 	return llmRotationWidget{
 		FieldName:   fieldName,
 		RequireMin:  requireMin,
-		Values:      llmRotationValues(pairs),
+		Values:      values,
 		Options:     opts,
 		OptionCount: len(opts),
 		Labels: llmRotationUILabels{
@@ -219,6 +224,7 @@ func buildLLMRotationWidget(l i18n.Localizer, fieldName string, requireMin bool,
 			Add:        l.T("form.llm_pair_add"),
 			NoAdd:      l.T("form.llm_pair_no_add"),
 			RequireMin: l.T("form.llm_rotation_require_min"),
+			RowPrefix:  l.T("form.llm_rotation_row"),
 		},
 	}
 }
