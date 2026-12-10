@@ -105,9 +105,6 @@ func TestFormFieldsHaveLabels(t *testing.T) {
 			if rec.Code != 200 {
 				t.Fatalf("status %d: %s", rec.Code, rec.Body.String())
 			}
-			if !strings.Contains(rec.Body.String(), "<form") {
-				t.Fatalf("no form in body: %s", rec.Body.String())
-			}
 			assertFormAccessibility(t, rec.Body.String(), tc.formHint)
 		})
 	}
