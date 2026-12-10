@@ -8,7 +8,7 @@ A single Go process (`rm`) serves the WebUI, polls PRs, and schedules Review Run
 
 ## Features
 
-- Manage Registered Git Hosts (GitHub / Gitea) and Registered Repos
+- Manage Registered Git Hosts (GitHub / Gitea) and Registered Repos (unregister from ocr-mng without deleting remotes)
 - Start Review Runs when a Trigger Label is applied (off→on) or manually from the WebUI
 - LLM Provider / Model registry and LLM Rotation (round-robin)
 - Review Comment Mode (inline / Markdown comment) and Zero-Finding Approval

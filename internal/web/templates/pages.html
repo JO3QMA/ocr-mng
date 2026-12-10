@@ -20,8 +20,42 @@ input:not([type="checkbox"]):not([type="radio"]), select, textarea { width: 100%
 button, .btn { display: inline-block; background: #2563eb; color: #fff; border: 0; padding: .5rem 1rem; border-radius: 6px; cursor: pointer; text-decoration: none; font: inherit; line-height: inherit; box-sizing: border-box; vertical-align: middle; }
 .btn.secondary { background: #6b7280; }
 .btn.accent { background: #16a34a; }
-.btn.danger { background: #dc2626; color: white; }
-.btn.danger:hover { filter: brightness(0.92); }
+.btn.danger { background: #dc2626; color: #fff; }
+.btn.danger:hover:not(:disabled) { filter: brightness(0.92); }
+.btn.danger:disabled,
+button.btn.danger[disabled] {
+  background: #e5e7eb;
+  color: #6b7280;
+  border: 1px solid #d1d5db;
+  opacity: 1;
+  cursor: not-allowed;
+  filter: none;
+}
+.btn.danger-outline { background: transparent; color: #dc2626; border: 2px solid #dc2626; }
+.btn.danger-outline:hover { background: #fef2f2; }
+.btn.danger-outline:disabled { opacity: .55; cursor: not-allowed; background: transparent; }
+.danger-zone { border: 1px solid #fecaca; margin-top: 1rem; }
+.danger-zone h2 { margin-top: 0; color: #b91c1c; font-size: 1.1rem; }
+.danger-zone-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; margin-top: .5rem; }
+.danger-zone .danger-zone-hint { color: #6b7280; font-size: .95rem; }
+.repo-delete-dialog {
+  border: 0; border-radius: 8px; padding: 1.25rem; box-sizing: border-box;
+  box-shadow: 0 8px 30px rgba(0,0,0,.2);
+}
+dialog.repo-delete-dialog[open] {
+  position: fixed; top: 50%;
+  left: max(16px, calc((100vw - min(28rem, calc(100vw - 32px))) / 2));
+  width: calc(100vw - 32px);
+  max-width: min(28rem, calc(100vw - 32px));
+  right: auto; margin: 0;
+  transform: translateY(-50%); max-height: calc(100vh - 32px); overflow: auto;
+}
+.repo-delete-irreversible { color: #b91c1c; font-weight: 700; margin: .75rem 0 12px; }
+.repo-delete-dialog::backdrop { background: rgba(0,0,0,.45); }
+.repo-delete-dialog ul { margin: .75rem 0; padding-left: 1.25rem; }
+.repo-delete-dialog label.confirm-delete-label { font-weight: 400; }
+.repo-delete-dialog label.confirm-delete-label strong { font-weight: 700; }
+.repo-delete-dialog input { margin-top: .35rem; }
 .btn:hover { filter: brightness(0.92); }
 .btn:focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
 .btn-row { display: flex; gap: .5rem; margin-top: 1rem; flex-wrap: wrap; align-items: center; }
@@ -406,6 +440,58 @@ none.addEventListener("click",function(e){e.preventDefault();boxes().forEach(fun
 {{if .ShowClearPAT}}<label class="confirm-checkbox"><input type="checkbox" name="clear_pat"> <span>{{.L.T "form.clear_repo_pat"}}</span></label>{{end}}
 <p class="btn-row"><button type="submit" class="btn">{{.L.T "btn.save"}}</button> <a class="btn secondary" href="/repos">{{.L.T "btn.cancel"}}</a></p>
 </form>
+{{if .ShowDeleteZone}}
+<div class="card danger-zone">
+<h2>{{.L.T "repo.danger_zone"}}</h2>
+<p>{{.L.T "repo.delete_scope_remote"}}</p>
+<div class="danger-zone-actions">
+<button type="button" class="btn danger-outline" id="repo-delete-open" {{if .DeleteBlocked}}disabled aria-disabled="true"{{end}}>{{.L.T "btn.delete_registration"}}</button>
+{{if .DeleteBlocked}}<span class="danger-zone-hint" role="status">{{.DeleteBlockReason}}</span>{{end}}
+</div>
+<dialog class="repo-delete-dialog" id="repo-delete-dialog" aria-labelledby="repo-delete-title">
+<h2 id="repo-delete-title">{{.L.T "repo.delete_dialog_title"}}</h2>
+<p>{{.L.T "repo.delete_scope_remote"}}</p>
+<p>{{.L.T "repo.delete_items_intro"}}</p>
+<ul>
+<li>{{.L.T "repo.delete_item_history"}}</li>
+<li>{{.L.T "repo.delete_item_pat"}}</li>
+<li>{{.L.T "repo.delete_item_mirror"}}</li>
+<li>{{.L.T "repo.delete_item_worktree"}}</li>
+</ul>
+<p class="repo-delete-irreversible">{{.L.T "repo.delete_irreversible"}}</p>
+{{if .DeleteDialogErr}}<div class="flash error" role="alert">{{.DeleteDialogErr}}</div>{{end}}
+<form method="post" action="/repos/{{.Repo.ID}}/delete" id="repo-delete-form">
+<label for="confirm_name" id="confirm_name_label" class="confirm-delete-label">{{.L.T "repo.delete_confirm_before"}}<strong>{{.RepoConfirmName}}</strong>{{.L.T "repo.delete_confirm_after"}}</label>
+<input id="confirm_name" name="confirm_name" autocomplete="off" spellcheck="false" data-expected="{{.RepoConfirmName}}" aria-labelledby="confirm_name_label">
+<p class="btn-row">
+<button type="button" class="btn secondary" id="repo-delete-cancel" autofocus>{{.L.T "btn.cancel"}}</button>
+<button type="submit" class="btn danger" id="repo-delete-submit" disabled>{{.L.T "btn.delete_registration"}}</button>
+</p>
+</form>
+</dialog>
+<script>
+(function(){
+var dlg=document.getElementById("repo-delete-dialog");
+var openBtn=document.getElementById("repo-delete-open");
+var cancelBtn=document.getElementById("repo-delete-cancel");
+var input=document.getElementById("confirm_name");
+var submitBtn=document.getElementById("repo-delete-submit");
+var expected=input&&input.dataset.expected?input.dataset.expected:"";
+function sync(){
+  if(!submitBtn||!input)return;
+  var ok=input.value===expected;
+  submitBtn.disabled=!ok;
+  submitBtn.setAttribute("aria-disabled", ok?"false":"true");
+}
+if(openBtn&&dlg){openBtn.addEventListener("click",function(){dlg.showModal();if(cancelBtn){cancelBtn.focus();}sync();});}
+if(cancelBtn&&dlg){cancelBtn.addEventListener("click",function(){dlg.close();});}
+if(dlg){dlg.addEventListener("cancel",function(){dlg.close();});}
+if(input){input.addEventListener("input",sync);}
+{{if .OpenDeleteDialog}}if(dlg){dlg.showModal();if(cancelBtn){cancelBtn.focus();}sync();}{{end}}
+})();
+</script>
+</div>
+{{end}}
 </div>
 {{template "llm_rotation_script" .}}
 {{template "foot" .}}
