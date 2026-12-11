@@ -34,6 +34,11 @@ type page struct {
 	L     i18n.Localizer
 }
 
+// PageLocalizer returns the view localizer (promoted on structs embedding page).
+func (p page) PageLocalizer() i18n.Localizer {
+	return p.L
+}
+
 func (s *Server) page(r *http.Request, titleKey string) page {
 	gs, _ := s.store.GetGlobalSettings(r.Context())
 	loc := i18n.New(gs.UILanguage)

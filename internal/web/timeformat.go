@@ -9,6 +9,8 @@ import (
 	"sync"
 	"time"
 
+	_ "time/tzdata"
+
 	"github.com/jo3qma/ocr-mng/internal/web/i18n"
 )
 
@@ -27,7 +29,14 @@ func loadUITimezone() *time.Location {
 	loc, err := time.LoadLocation(name)
 	if err != nil {
 		slog.Warn("invalid RM_TIMEZONE, using Asia/Tokyo", "value", name, "err", err)
-		loc, _ = time.LoadLocation(defaultUITimezone)
+		loc, err = time.LoadLocation(defaultUITimezone)
+		if err != nil {
+			slog.Warn("fallback timezone unavailable, using fixed JST", "err", err)
+			loc = time.FixedZone("JST", 9*60*60)
+		}
+	}
+	if loc == nil {
+		loc = time.UTC
 	}
 	return loc
 }

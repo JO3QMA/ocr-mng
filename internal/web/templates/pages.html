@@ -47,6 +47,7 @@
 <div class="llm-rotation" data-field="{{.FieldName}}" data-row-prefix="{{.Labels.RowPrefix}}" data-require-min="{{.RequireMin}}" data-option-count="{{.OptionCount}}" role="group" aria-labelledby="llm-rotation-label-{{.FieldName}}">
 <div class="llm-rotation-rows">
 {{range $i, $val := .Values}}
+<div class="llm-rotation-row-item">
 <label class="dads-u-visually-hidden" for="llm-rotation-{{$.FieldName}}-{{$i}}">{{$.Labels.RowPrefix}} {{add $i 1}}</label>
 <span class="dads-select"><span class="dads-select__control">
 <select class="llm-rotation-row dads-select__select" id="llm-rotation-{{$.FieldName}}-{{$i}}" name="{{$.FieldName}}" data-size="md">
@@ -57,10 +58,11 @@
 </select>
 <svg class="dads-select__chevron" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 17L3 8L4 7L12 15L20 7L21 8L12 17Z" fill="currentcolor"/></svg>
 </span></span>
+</div>
 {{end}}
 </div>
 <div class="llm-rotation-add">
-<button type="button" class="dads-button" data-type="outline" data-size="md" llm-rotation-add-btn>{{.Labels.Add}}</button>
+<button type="button" class="dads-button llm-rotation-add-btn" data-type="outline" data-size="md">{{.Labels.Add}}</button>
 <p id="llm-rotation-no-add-{{.FieldName}}" class="hint llm-rotation-no-add hidden">{{.Labels.NoAdd}}</p>
 </div>
 {{if .RequireMin}}<p id="llm-rotation-min-{{.FieldName}}" class="hint llm-rotation-min hidden" aria-live="polite">{{.Labels.RequireMin}}</p>{{end}}
@@ -108,12 +110,14 @@ var o=document.createElement("option");o.value=opt.v;o.textContent=opt.t;if(opt.
 function updateAdd(){if(!addBtn||!noAdd||!maxOpts)return;var used=selected().length;if(used>=maxOpts){addBtn.classList.add("hidden");noAdd.classList.remove("hidden");}else{addBtn.classList.remove("hidden");noAdd.classList.add("hidden");}}
 function updateSave(){if(!requireMin||!saveBtn)return;var c=selected().length;saveBtn.disabled=c===0;if(minHint)minHint.classList.toggle("hidden",c>0);}
 function sync(){refreshOptions();updateAdd();updateSave();}
-function wire(sel){sel.addEventListener("change",function(){if(sel.value==="0:0")sel.remove();sync();});}
+function wire(sel){sel.addEventListener("change",function(){if(sel.value==="0:0"){var item=sel.closest(".llm-rotation-row-item");if(item)item.remove();else sel.remove();sync();}});}
 function rowLabel(idx){var lbl=document.createElement("label");lbl.className="dads-u-visually-hidden";lbl.htmlFor="llm-rotation-"+root.dataset.field+"-"+idx;lbl.textContent=(root.dataset.rowPrefix||"Row")+" "+(idx+1);return lbl;}
 function wrapSelect(sel){var wrap=document.createElement("span");wrap.className="dads-select";var ctrl=document.createElement("span");ctrl.className="dads-select__control";sel.classList.add("dads-select__select");sel.dataset.size="md";ctrl.appendChild(sel);var svg=document.createElementNS("http://www.w3.org/2000/svg","svg");svg.setAttribute("class","dads-select__chevron");svg.setAttribute("width","16");svg.setAttribute("height","16");svg.setAttribute("viewBox","0 0 24 24");svg.setAttribute("aria-hidden","true");var path=document.createElementNS("http://www.w3.org/2000/svg","path");path.setAttribute("d","M12 17L3 8L4 7L12 15L20 7L21 8L12 17Z");path.setAttribute("fill","currentcolor");svg.appendChild(path);ctrl.appendChild(svg);wrap.appendChild(ctrl);return wrap;}
-function appendRow(sel,idx){sel.id="llm-rotation-"+root.dataset.field+"-"+idx;rows.appendChild(rowLabel(idx));rows.appendChild(wrapSelect(sel));}
-if(addBtn)addBtn.addEventListener("click",function(){var idx=rows.querySelectorAll("select").length;var s=tpl.content.querySelector("select").cloneNode(true);wire(s);appendRow(s,idx);sync();});
-rows.querySelectorAll("select").forEach(wire);sync();
+function appendRow(sel,idx){sel.id="llm-rotation-"+root.dataset.field+"-"+idx;var item=document.createElement("div");item.className="llm-rotation-row-item";item.appendChild(rowLabel(idx));item.appendChild(wrapSelect(sel));rows.appendChild(item);}
+var nextIdx=0;
+rows.querySelectorAll("select").forEach(function(s){var parts=(s.id||"").split("-");var n=parseInt(parts[parts.length-1],10);if(!isNaN(n)&&n>=nextIdx)nextIdx=n+1;wire(s);});
+if(addBtn)addBtn.addEventListener("click",function(){var s=tpl.content.querySelector("select").cloneNode(true);wire(s);appendRow(s,nextIdx);nextIdx++;sync();});
+sync();
 });});
 </script>
 {{end}}
@@ -126,14 +130,14 @@ rows.querySelectorAll("select").forEach(wire);sync();
 <div class="rm-card">
 <h2>{{.L.T "dashboard.recent_runs"}}</h2>
 {{if not .Runs}}<p>{{.L.T "dashboard.no_runs"}}</p>{{else}}
-<table><thead><tr><th>{{.L.T "table.id"}}</th><th>{{.L.T "table.repo"}}</th><th>{{.L.T "table.pr"}}</th><th>{{.L.T "table.status"}}</th><th>{{.L.T "table.llm"}}</th><th>{{.L.T "table.trigger"}}</th><th>{{.L.T "table.started"}}</th></tr></thead>
+<div class="rm-table-scroll"><table><thead><tr><th>{{.L.T "table.id"}}</th><th>{{.L.T "table.repo"}}</th><th>{{.L.T "table.pr"}}</th><th>{{.L.T "table.status"}}</th><th>{{.L.T "table.llm"}}</th><th>{{.L.T "table.trigger"}}</th><th>{{.L.T "table.started"}}</th></tr></thead>
 <tbody>{{range .Runs}}<tr>
 <td><a href="/runs/{{.ID}}">{{.ID}}</a></td>
 <td>{{.RepoDisplay}}</td><td>#{{.PRNumber}}</td>
 <td>{{template "status_chip" .Status}}</td>
 <td>{{.LLMDisplay}}</td>
 <td>{{triggerLabel .TriggerKind}}</td><td>{{formatTimeList .StartedAt}}</td>
-</tr>{{end}}</tbody></table>
+</tr>{{end}}</tbody></table></div>
 {{end}}
 </div>
 {{template "foot" .}}
@@ -146,12 +150,12 @@ rows.querySelectorAll("select").forEach(wire);sync();
 <h1>{{.L.T "page.hosts"}}</h1>
 <p><a class="dads-button" data-type="solid-fill" data-size="md" href="/hosts/new">{{.L.T "btn.add_host"}}</a></p>
 {{if not .Hosts}}<p>{{.L.T "hosts.none"}}</p>{{else}}
-<table><thead><tr><th>{{.L.T "table.name"}}</th><th>{{.L.T "table.kind"}}</th><th>{{.L.T "table.api"}}</th><th>{{.L.T "table.pat"}}</th><th></th></tr></thead>
+<div class="rm-table-scroll"><table><thead><tr><th>{{.L.T "table.name"}}</th><th>{{.L.T "table.kind"}}</th><th>{{.L.T "table.api"}}</th><th>{{.L.T "table.pat"}}</th><th></th></tr></thead>
 <tbody>{{range .Hosts}}<tr>
 <td>{{.Name}}</td><td>{{.Kind}}</td><td>{{.APIBaseURL}}</td>
 <td>{{if .HasHostPAT}}{{$.L.T "pat.configured"}}{{else}}{{$.L.T "pat.missing"}}{{end}}</td>
 <td><a href="/hosts/{{.ID}}/edit">{{$.L.T "link.edit"}}</a></td>
-</tr>{{end}}</tbody></table>
+</tr>{{end}}</tbody></table></div>
 {{end}}
 </div>
 {{template "foot" .}}
@@ -200,13 +204,13 @@ rows.querySelectorAll("select").forEach(wire);sync();
 <h1>{{.L.T "page.llm_providers"}}</h1>
 <p><a class="dads-button" data-type="solid-fill" data-size="md" href="/llm-providers/new">{{.L.T "btn.add_llm_provider"}}</a></p>
 {{if not .Providers}}<p>{{.L.T "llm.none"}}</p>{{else}}
-<table><thead><tr><th>{{.L.T "table.name"}}</th><th>{{.L.T "table.kind"}}</th><th>{{.L.T "form.provider_key"}}</th><th>{{.L.T "table.api_key"}}</th><th>{{.L.T "table.enabled"}}</th><th></th></tr></thead>
+<div class="rm-table-scroll"><table><thead><tr><th>{{.L.T "table.name"}}</th><th>{{.L.T "table.kind"}}</th><th>{{.L.T "form.provider_key"}}</th><th>{{.L.T "table.api_key"}}</th><th>{{.L.T "table.enabled"}}</th><th></th></tr></thead>
 <tbody>{{range .Providers}}<tr>
 <td>{{.Name}}</td><td>{{.Kind}}</td><td><code>{{.ProviderKey}}</code></td>
 <td>{{if .HasAPIKey}}{{$.L.T "pat.configured"}}{{else}}{{$.L.T "pat.missing"}}{{end}}</td>
 <td>{{if .Enabled}}{{$.L.T "yes"}}{{else}}{{$.L.T "no"}}{{end}}</td>
 <td><a href="/llm-providers/{{.ID}}/edit">{{$.L.T "link.edit"}}</a></td>
-</tr>{{end}}</tbody></table>
+</tr>{{end}}</tbody></table></div>
 {{end}}
 </div>
 {{template "foot" .}}
@@ -334,12 +338,12 @@ kind.addEventListener("change",sync);
 {{else}}<p class="dads-form-control-label__support-text">{{.L.T "llm.api_models_none"}}</p>{{end}}
 <h3 style="margin-top:1.5rem">{{.L.T "llm.manual_models"}}</h3>
 {{if .ManualModels}}
-<table><thead><tr><th>{{.L.T "table.enabled"}}</th><th>{{.L.T "form.model_name"}}</th><th>{{.L.T "btn.delete"}}</th></tr></thead>
+<div class="rm-table-scroll"><table><thead><tr><th>{{.L.T "table.enabled"}}</th><th>{{.L.T "form.model_name"}}</th><th>{{.L.T "btn.delete"}}</th></tr></thead>
 <tbody>{{range .ManualModels}}<tr>
 <td><label class="settings-toggle settings-toggle-inline" for="manual-model-enabled-{{.ID}}"><input id="manual-model-enabled-{{.ID}}" class="settings-toggle-input" type="checkbox" name="enabled_{{.ID}}" {{checked .Enabled}}></label></td>
 <td><label class="dads-u-visually-hidden" for="manual-model-name-{{.ID}}">{{$.L.T "form.model_name"}}</label><span class="dads-input-text rm-w-m"><input id="manual-model-name-{{.ID}}" class="dads-input-text__input" name="model_name_{{.ID}}" value="{{.ModelName}}" data-size="md" required aria-required="true"></span><input type="hidden" name="model_id" value="{{.ID}}"></td>
 <td><label class="dads-u-visually-hidden" for="manual-model-delete-{{.ID}}">{{$.L.T "btn.delete"}}</label><input id="manual-model-delete-{{.ID}}" type="checkbox" name="delete_model_id" value="{{.ID}}"></td>
-</tr>{{end}}</tbody></table>
+</tr>{{end}}</tbody></table></div>
 {{else}}<p class="dads-form-control-label__support-text">{{.L.T "llm.manual_models_none"}}</p>{{end}}
 {{if or .APIModels .ManualModels}}
 <p class="rm-actions">
@@ -383,12 +387,12 @@ none.addEventListener("click",function(e){e.preventDefault();boxes().forEach(fun
 <h1>{{.L.T "page.repos"}}</h1>
 <p><a class="dads-button" data-type="solid-fill" data-size="md" href="/repos/new">{{.L.T "btn.add_repo"}}</a></p>
 {{if not .Repos}}<p>{{.L.T "repos.none"}}</p>{{else}}
-<table><thead><tr><th>{{.L.T "table.host"}}</th><th>{{.L.T "table.repo"}}</th><th>{{.L.T "table.label"}}</th><th>{{.L.T "table.enabled"}}</th><th></th></tr></thead>
+<div class="rm-table-scroll"><table><thead><tr><th>{{.L.T "table.host"}}</th><th>{{.L.T "table.repo"}}</th><th>{{.L.T "table.label"}}</th><th>{{.L.T "table.enabled"}}</th><th></th></tr></thead>
 <tbody>{{range .Repos}}<tr>
 <td>{{.HostName}}</td><td>{{.Owner}}/{{.Name}}</td><td>{{.TriggerLabel}}</td>
 <td>{{if .Enabled}}{{$.L.T "yes"}}{{else}}{{$.L.T "no"}}{{end}}</td>
 <td><a href="/repos/{{.ID}}/edit">{{$.L.T "link.edit"}}</a> · <a href="/repos/{{.ID}}/runs">{{$.L.T "link.runs"}}</a></td>
-</tr>{{end}}</tbody></table>
+</tr>{{end}}</tbody></table></div>
 {{end}}
 </div>
 {{template "foot" .}}
@@ -454,7 +458,7 @@ none.addEventListener("click",function(e){e.preventDefault();boxes().forEach(fun
 </div>
 <div class="dads-form-control-label" data-size="md">
 <label class="dads-form-control-label__label" for="repo-ocr-requirement">{{.L.T "form.ocr_requirement"}} <span class="dads-form-control-label__requirement" data-required="false">{{.L.T "common.optional"}}</span></label>
-<div class="dads-form-control-label__field"><span class="dads-textarea"><textarea class="dads-textarea__textarea" data-size="md" id="repo-ocr-requirement" name="ocr_requirement" rows="3" placeholder="{{.L.T "form.ocr_requirement_placeholder"}}" aria-describedby="repo-ocr-requirement-ph"></textarea></span></div>
+<div class="dads-form-control-label__field"><span class="dads-textarea"><textarea class="dads-textarea__textarea" data-size="md" id="repo-ocr-requirement" name="ocr_requirement" rows="3" placeholder="{{.L.T "form.ocr_requirement_placeholder"}}" aria-describedby="repo-ocr-requirement-ph">{{.Repo.OCRRequirement}}</textarea></span></div>
 </div>
 <span id="repo-ocr-requirement-ph" class="dads-u-visually-hidden">{{.L.T "form.ocr_requirement_placeholder"}}</span>
 <div class="dads-form-control-label" data-size="md">
@@ -540,13 +544,13 @@ if(input){input.addEventListener("input",sync);}
 </div>
 </div>
 </form>
-<table><thead><tr><th>{{.L.T "table.id"}}</th><th>{{.L.T "table.pr"}}</th><th>{{.L.T "table.status"}}</th><th>{{.L.T "table.llm"}}</th><th>{{.L.T "table.trigger"}}</th><th>{{.L.T "table.head"}}</th><th>{{.L.T "table.started"}}</th></tr></thead>
+<div class="rm-table-scroll"><table><thead><tr><th>{{.L.T "table.id"}}</th><th>{{.L.T "table.pr"}}</th><th>{{.L.T "table.status"}}</th><th>{{.L.T "table.llm"}}</th><th>{{.L.T "table.trigger"}}</th><th>{{.L.T "table.head"}}</th><th>{{.L.T "table.started"}}</th></tr></thead>
 <tbody>{{range .Runs}}<tr>
 <td><a href="/runs/{{.ID}}">{{.ID}}</a></td>
 <td>#{{.PRNumber}}</td><td>{{template "status_chip" .Status}}</td>
 <td>{{.LLMDisplay}}</td>
 <td>{{triggerLabel .TriggerKind}}</td><td><code>{{shortSHA .HeadSHA}}</code></td><td>{{formatTimeList .StartedAt}}</td>
-</tr>{{end}}</tbody></table>
+</tr>{{end}}</tbody></table></div>
 </div>
 {{template "foot" .}}
 {{end}}
@@ -555,14 +559,14 @@ if(input){input.addEventListener("input",sync);}
 {{template "head" .}}
 <div class="rm-card">
 <h1>{{.L.T "page.runs"}}</h1>
-<table><thead><tr><th>{{.L.T "table.id"}}</th><th>{{.L.T "table.repo"}}</th><th>{{.L.T "table.pr"}}</th><th>{{.L.T "table.status"}}</th><th>{{.L.T "table.llm"}}</th><th>{{.L.T "table.trigger"}}</th><th>{{.L.T "table.started"}}</th></tr></thead>
+<div class="rm-table-scroll"><table><thead><tr><th>{{.L.T "table.id"}}</th><th>{{.L.T "table.repo"}}</th><th>{{.L.T "table.pr"}}</th><th>{{.L.T "table.status"}}</th><th>{{.L.T "table.llm"}}</th><th>{{.L.T "table.trigger"}}</th><th>{{.L.T "table.started"}}</th></tr></thead>
 <tbody>{{range .Runs}}<tr>
 <td><a href="/runs/{{.ID}}">{{.ID}}</a></td>
 <td>{{.RepoDisplay}}</td><td>#{{.PRNumber}}</td>
 <td>{{template "status_chip" .Status}}</td>
 <td>{{.LLMDisplay}}</td>
 <td>{{triggerLabel .TriggerKind}}</td><td>{{formatTimeList .StartedAt}}</td>
-</tr>{{end}}</tbody></table>
+</tr>{{end}}</tbody></table></div>
 </div>
 {{template "foot" .}}
 {{end}}
@@ -594,9 +598,9 @@ if(input){input.addEventListener("input",sync);}
 {{if .SummaryView.Visible}}
 <h2>{{.L.T "run_detail.ocr_summary"}}</h2>
 {{if .SummaryView.BudgetWarning}}<div class="rm-flash rm-flash-error">{{.L.T "run_detail.summary.budget_exceeded"}}</div>{{end}}
-{{if .SummaryView.Rows}}<table><tbody>
+{{if .SummaryView.Rows}}<div class="rm-table-scroll"><table><tbody>
 {{range .SummaryView.Rows}}<tr><th scope="row">{{.Label}}</th><td>{{.Value}}</td></tr>{{end}}
-</tbody></table>{{end}}
+</tbody></table></div>{{end}}
 {{end}}
 {{if .OCRJSON}}<h2>{{.L.T "run_detail.ocr_output"}}</h2><pre style="overflow:auto;background:#111827;color:#e5e7eb;padding:1rem;border-radius:6px">{{.OCRJSON}}</pre>{{end}}
 </div>

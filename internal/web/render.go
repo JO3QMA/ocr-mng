@@ -4,7 +4,6 @@ import (
 	"embed"
 	"html/template"
 	"net/http"
-	"reflect"
 	"strings"
 
 	"github.com/dustin/go-humanize"
@@ -132,19 +131,13 @@ func statusChipColor(status string) string {
 	}
 }
 
+type pageLocalizer interface {
+	PageLocalizer() i18n.Localizer
+}
+
 func pageFromData(data any) i18n.Localizer {
-	rv := reflect.ValueOf(data)
-	if rv.Kind() == reflect.Pointer {
-		rv = rv.Elem()
-	}
-	if rv.IsValid() && rv.Kind() == reflect.Struct {
-		if f := rv.FieldByName("page"); f.IsValid() && f.Kind() == reflect.Struct {
-			if lf := f.FieldByName("L"); lf.IsValid() {
-				if loc, ok := lf.Interface().(i18n.Localizer); ok {
-					return loc
-				}
-			}
-		}
+	if c, ok := data.(pageLocalizer); ok {
+		return c.PageLocalizer()
 	}
 	return i18n.New("ja")
 }
