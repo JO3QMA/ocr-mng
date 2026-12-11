@@ -20,13 +20,14 @@ header {
   padding: 1rem 1.5rem;
 }
 
-header a {
-  color: var(--color-neutral-solid-gray-300);
+header nav a:any-link,
+header nav a:visited {
+  color: var(--color-neutral-solid-gray-100);
   margin-right: 1rem;
   text-decoration: none;
 }
 
-header a:hover {
+header nav a:hover {
   color: var(--color-neutral-white);
 }
 
@@ -72,22 +73,33 @@ td {
   gap: 0.75rem;
 }
 
-.rm-field-sm {
+.dads-form-control-label {
+  margin-top: 1rem;
+}
+
+.dads-input-text {
+  display: block;
+}
+
+.dads-textarea {
+  display: block;
+  width: 100%;
+}
+
+.dads-input-text__input,
+.dads-textarea__textarea {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.rm-w-s {
   max-width: 8rem;
   width: 100%;
 }
 
-.rm-field-md {
+.rm-w-m {
   max-width: 24rem;
   width: 100%;
-}
-
-.rm-field-full {
-  width: 100%;
-}
-
-.dads-form-control-label {
-  margin-top: 1rem;
 }
 
 .dads-form-control-label__field .dads-select,
