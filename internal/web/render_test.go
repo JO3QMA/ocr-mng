@@ -182,7 +182,9 @@ func TestRenderRunDetailRetryButton(t *testing.T) {
 	for _, want := range []string{
 		`action="/repos/2/review"`,
 		`name="pr_number" value="11"`,
-		`class="btn"`,
+		`class="dads-button"`,
+		`rm-facts`,
+		`dads-chip-label`,
 		"再実行",
 	} {
 		if !strings.Contains(body, want) {
@@ -359,7 +361,7 @@ func TestRenderRunDetailRunningLLM(t *testing.T) {
 	if rec.Code != 200 {
 		t.Fatalf("status %d body %q", rec.Code, body)
 	}
-	for _, want := range []string{"LLM: Anthropic / claude-x", "setTimeout(function(){location.reload()},5000)"} {
+	for _, want := range []string{"<dt>LLM</dt><dd>Anthropic / claude-x", "setTimeout(function(){location.reload()},5000)"} {
 		if !strings.Contains(body, want) {
 			t.Fatalf("missing %q in %q", want, body)
 		}

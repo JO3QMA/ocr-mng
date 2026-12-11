@@ -133,7 +133,8 @@ var en = map[string]string{
 	"yes":                                     "yes",
 	"no":                                      "no",
 
-	"form.required": "Required",
+	"common.required": "Required",
+	"common.optional": "Optional",
 
 	"status.success": "Success",
 	"status.failed":  "Failed",
@@ -162,7 +163,8 @@ var en = map[string]string{
 	"form.api_key":                         "API Key",
 	"form.clear_api_key":                   "Clear stored API key",
 	"form.model_name":                      "Model name",
-	"form.api_base_url":                    "API Base URL (required for custom)",
+	"form.api_base_url":                    "API Base URL",
+	"form.api_base_url_support":            "Required when kind is custom",
 	"form.web_base_url":                    "Web Base URL",
 	"form.host_pat":                        "Host PAT",
 	"form.pat_optional":                    "(optional)",

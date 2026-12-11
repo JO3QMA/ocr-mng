@@ -51,6 +51,8 @@ type llmProviderFormView struct {
 	BuiltinPresets         []ocr.BuiltinPreset
 	ExtraHeadersText       string
 	BuiltinProviderDocsURL string
+	APIBaseURLRequired     bool
+	APIKeyRequired         bool
 }
 
 func (s *Server) llmPairOptions(ctx context.Context) ([]llmPairOption, error) {
@@ -806,6 +808,8 @@ func (s *Server) renderLLMProviderForm(w http.ResponseWriter, r *http.Request, v
 	if v.ExtraHeadersText == "" {
 		v.ExtraHeadersText = ocr.FormatExtraHeadersLines(v.Provider.ExtraHeaders)
 	}
+	v.APIBaseURLRequired = v.Provider.Kind == "custom"
+	v.APIKeyRequired = v.KeyHintKey == "form.pat_required"
 	render(w, "llm_provider_form", v)
 }
 

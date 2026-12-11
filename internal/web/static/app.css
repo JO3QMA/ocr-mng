@@ -1,0 +1,306 @@
+/* Review Manager app layer (loads after DADS tokens + dads.css) */
+
+:root {
+  --font-family-sans:
+    'Noto Sans JP', 'Hiragino Sans', 'Yu Gothic UI', Meiryo, 'Noto Sans CJK JP',
+    -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+body {
+  margin: 0;
+  font-size: 1rem;
+  line-height: 1.7;
+  color: var(--color-neutral-solid-gray-900);
+  background: var(--color-neutral-solid-gray-50);
+}
+
+header {
+  background: var(--color-neutral-solid-gray-900);
+  color: var(--color-neutral-white);
+  padding: 1rem 1.5rem;
+}
+
+header a {
+  color: var(--color-neutral-solid-gray-300);
+  margin-right: 1rem;
+  text-decoration: none;
+}
+
+header a:hover {
+  color: var(--color-neutral-white);
+}
+
+main {
+  max-width: 60rem;
+  margin: 1.5rem auto;
+  padding: 0 1rem;
+}
+
+.rm-card {
+  background: var(--color-neutral-white);
+  border-radius: 0.5rem;
+  padding: 1rem 1.25rem;
+  margin-bottom: 1rem;
+  box-shadow: var(--elevation-1);
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+th,
+td {
+  text-align: left;
+  padding: 0.5rem;
+  border-bottom: 1px solid var(--color-neutral-solid-gray-200);
+  vertical-align: top;
+}
+
+.rm-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 1rem;
+}
+
+.rm-inline-action {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.rm-field-sm {
+  max-width: 8rem;
+  width: 100%;
+}
+
+.rm-field-md {
+  max-width: 24rem;
+  width: 100%;
+}
+
+.rm-field-full {
+  width: 100%;
+}
+
+.dads-form-control-label {
+  margin-top: 1rem;
+}
+
+.dads-form-control-label__field .dads-select,
+.dads-form-control-label__field .dads-select__control,
+.dads-form-control-label__field .dads-input-text,
+.dads-form-control-label__field .dads-textarea {
+  width: 100%;
+}
+
+.dads-select__select {
+  width: 100%;
+}
+
+.dads-chip-label {
+  white-space: nowrap;
+}
+
+.rm-facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem 2rem;
+  margin: 1rem 0 0;
+}
+
+.rm-facts > div {
+  display: grid;
+  grid-template-columns: 9rem 1fr;
+  gap: 0 0.5rem;
+}
+
+.rm-facts dt {
+  margin: 0;
+  color: var(--color-neutral-solid-gray-600);
+  font-weight: normal;
+}
+
+.rm-facts dt::after {
+  content: "：";
+}
+
+.rm-facts dd {
+  margin: 0;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 47.99rem) {
+  .rm-facts {
+    grid-template-columns: 1fr;
+  }
+
+  .rm-facts > div {
+    grid-template-columns: 8rem 1fr;
+  }
+}
+
+.rm-flash {
+  background: var(--color-primitive-green-50);
+  border: 1px solid var(--color-primitive-green-300);
+  padding: 0.75rem;
+  border-radius: 0.5rem;
+  margin-bottom: 1rem;
+}
+
+.rm-flash.rm-flash-error {
+  background: var(--color-primitive-red-50);
+  border-color: var(--color-primitive-red-300);
+}
+
+.rm-danger-zone {
+  border: 1px solid var(--color-primitive-red-200);
+  margin-top: 1rem;
+}
+
+.rm-danger-zone h2 {
+  margin-top: 0;
+  color: var(--color-semantic-error-2);
+  font-size: 1.1rem;
+}
+
+.rm-danger-zone-hint {
+  color: var(--color-neutral-solid-gray-600);
+}
+
+.repo-delete-irreversible {
+  margin: 0.75rem 0 0;
+}
+
+.confirm-delete-label {
+  display: block;
+  margin: 0.75rem 0 12px;
+  font-weight: 600;
+}
+
+.rm-button-danger.dads-button[data-type="outline"]:disabled {
+  color: var(--color-neutral-solid-gray-400);
+  border-color: var(--color-neutral-solid-gray-200);
+  background: var(--color-neutral-solid-gray-100);
+  cursor: not-allowed;
+}
+
+.settings-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.settings-toggle-inline {
+  justify-content: flex-start;
+  gap: 0.5rem;
+  margin-top: 0;
+}
+
+.settings-toggle-input {
+  appearance: none;
+  flex-shrink: 0;
+  width: 2.75rem;
+  height: 1.5rem;
+  margin: 0;
+  padding: 0;
+  border-radius: 999px;
+  background: var(--color-neutral-solid-gray-400);
+  position: relative;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.settings-toggle-input::before {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: calc(1.5rem - 4px);
+  height: calc(1.5rem - 4px);
+  border-radius: 50%;
+  background: var(--color-neutral-white);
+  transition: transform 0.15s ease;
+}
+
+.settings-toggle-input:checked {
+  background: var(--color-key-600);
+}
+
+.settings-toggle-input:checked::before {
+  transform: translateX(1.25rem);
+}
+
+.confirm-checkbox {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.confirm-checkbox input {
+  width: auto;
+  margin: 0;
+}
+
+.llm-rotation .hidden {
+  display: none !important;
+}
+
+.llm-rotation-rows .dads-form-control-label,
+.llm-rotation-rows .dads-select {
+  margin-top: 0.5rem;
+}
+
+.repo-delete-dialog {
+  border: 0;
+  border-radius: 0.5rem;
+  padding: 1.25rem;
+  box-sizing: border-box;
+  box-shadow: var(--elevation-4);
+}
+
+dialog.repo-delete-dialog[open] {
+  position: fixed;
+  top: 50%;
+  left: max(16px, calc((100vw - min(28rem, calc(100vw - 32px))) / 2));
+  width: calc(100vw - 32px);
+  max-width: min(28rem, calc(100vw - 32px));
+  right: auto;
+  margin: 0;
+  transform: translateY(-50%);
+  max-height: calc(100vh - 32px);
+  overflow: auto;
+}
+
+.repo-delete-dialog::backdrop {
+  background: var(--color-neutral-opacity-gray-500);
+}
+
+.rm-button-danger.dads-button[data-type="outline"] {
+  color: var(--color-semantic-error-2);
+  border-color: var(--color-semantic-error-2);
+  --button-color: var(--color-semantic-error-2);
+  --button-hover-color: var(--color-primitive-red-1000);
+  --button-active-color: var(--color-primitive-red-1100);
+  --button-outline-hover-bg-color: var(--color-primitive-red-50);
+  --button-outline-active-bg-color: var(--color-primitive-red-100);
+}
+
+.rm-pre {
+  overflow: auto;
+  background: var(--color-neutral-solid-gray-900);
+  color: var(--color-neutral-solid-gray-100);
+  padding: 1rem;
+  border-radius: 0.5rem;
+}

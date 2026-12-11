@@ -101,7 +101,35 @@ func localeTemplateFuncs(loc i18n.Localizer) template.FuncMap {
 	f["formatTimeList"] = func(v any) template.HTML { return formatTimeList(v, loc) }
 	f["statusLabel"] = func(status string) string { return statusLabel(loc, status) }
 	f["triggerLabel"] = func(kind string) string { return triggerLabel(loc, kind) }
+	f["statusChipColor"] = statusChipColor
+	f["reqData"] = func(required bool) string {
+		if required {
+			return "true"
+		}
+		return "false"
+	}
+	f["reqText"] = func(required bool) string {
+		if required {
+			return loc.T("common.required")
+		}
+		return loc.T("common.optional")
+	}
 	return f
+}
+
+func statusChipColor(status string) string {
+	switch status {
+	case "success":
+		return "green"
+	case "failed":
+		return "red"
+	case "running":
+		return "blue"
+	case "pending":
+		return "yellow"
+	default:
+		return "gray"
+	}
 }
 
 func pageFromData(data any) i18n.Localizer {

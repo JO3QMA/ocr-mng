@@ -46,10 +46,10 @@ func TestFormFieldsHaveLabels(t *testing.T) {
 				FormTitle string
 				Action    string
 				Host      store.GitHost
-				PATHint      string
-				ErrMsg       string
-				ShowClearPAT bool
-			}{page: testPage(), FormTitle: "Host", Action: "/hosts", Host: host, PATHint: l.T("form.pat_optional")},
+				HostPATRequired bool
+				ErrMsg          string
+				ShowClearPAT    bool
+			}{page: testPage(), FormTitle: "Host", Action: "/hosts", Host: host},
 			formHint: `action="/hosts"`,
 		},
 		{
@@ -93,6 +93,8 @@ func TestFormFieldsHaveLabels(t *testing.T) {
 				TestAction:             "/llm-providers/test",
 				BuiltinPresets:         nil,
 				BuiltinProviderDocsURL: "https://example.com",
+				APIBaseURLRequired:     false,
+				APIKeyRequired:         false,
 			},
 			formHint: `id="llm-provider-form"`,
 		},

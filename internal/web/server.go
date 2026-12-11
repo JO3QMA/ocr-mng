@@ -62,6 +62,10 @@ func New(adminUser, adminPass string, st *store.Store, engine *review.Engine, oc
 
 func (s *Server) Handler() http.Handler {
 	mux := http.NewServeMux()
+	static := staticHandler()
+	mux.Handle("GET /static/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		s.auth(func(w http.ResponseWriter, r *http.Request) { static.ServeHTTP(w, r) })(w, r)
+	}))
 	mux.HandleFunc("GET /{$}", s.auth(s.dashboard))
 	mux.HandleFunc("GET /hosts", s.auth(s.hostsList))
 	mux.HandleFunc("GET /hosts/new", s.auth(s.hostNew))
@@ -187,13 +191,13 @@ func (s *Server) renderHostForm(w http.ResponseWriter, r *http.Request, h store.
 	p := s.page(r, titleKey)
 	render(w, "host_form", struct {
 		page
-		Host         store.GitHost
-		FormTitle    string
-		Action       string
-		ErrMsg       string
-		PATHint      string
-		ShowClearPAT bool
-	}{page: p, Host: h, FormTitle: p.Title, Action: action, ErrMsg: errMsg, PATHint: p.L.T(patHintKey), ShowClearPAT: showClear})
+		Host             store.GitHost
+		FormTitle        string
+		Action           string
+		ErrMsg           string
+		HostPATRequired  bool
+		ShowClearPAT     bool
+	}{page: p, Host: h, FormTitle: p.Title, Action: action, ErrMsg: errMsg, HostPATRequired: patHintKey == "form.pat_required", ShowClearPAT: showClear})
 }
 
 func (s *Server) reposList(w http.ResponseWriter, r *http.Request) {
