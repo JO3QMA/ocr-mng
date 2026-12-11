@@ -5,7 +5,6 @@ import (
 	"html/template"
 	"net/http"
 	"strings"
-	"time"
 
 	"github.com/dustin/go-humanize"
 	"github.com/jo3qma/ocr-mng/internal/ocr"
@@ -15,24 +14,6 @@ import (
 
 //go:embed templates/pages.html
 var pagesFS embed.FS
-
-// formatTime formats a time.Time or *time.Time for UI. Nil / zero → empty string.
-func formatTime(v any) string {
-	switch t := v.(type) {
-	case time.Time:
-		if t.IsZero() {
-			return ""
-		}
-		return t.UTC().Format("2006-01-02 15:04")
-	case *time.Time:
-		if t == nil || t.IsZero() {
-			return ""
-		}
-		return t.UTC().Format("2006-01-02 15:04")
-	default:
-		return ""
-	}
-}
 
 type summaryRow struct {
 	Label string
@@ -77,40 +58,103 @@ func buildSummaryView(loc i18n.Localizer, s ocr.Summary) summaryView {
 	return v
 }
 
+var baseTemplateFuncs = template.FuncMap{
+	"selected": func(got, want string) template.HTMLAttr {
+		if got == want || (got == "" && want == "github") || (got == "" && want == "inline") {
+			return `selected`
+		}
+		return ""
+	},
+	"selectedInt": func(got, want int64) template.HTMLAttr {
+		if got == want {
+			return `selected`
+		}
+		return ""
+	},
+	"checked": func(v bool) template.HTMLAttr {
+		if v {
+			return `checked`
+		}
+		return ""
+	},
+	"defaultStr": func(v, fallback string) string {
+		if v == "" {
+			return fallback
+		}
+		return v
+	},
+	"shortSHA": version.ShortCommit,
+	"add": func(a, b int) int { return a + b },
+}
+
 var pageTemplates = template.Must(
-	template.New("").Funcs(template.FuncMap{
-		"formatTime": formatTime,
-		"selected": func(got, want string) template.HTMLAttr {
-			if got == want || (got == "" && want == "github") || (got == "" && want == "inline") {
-				return `selected`
-			}
-			return ""
-		},
-		"selectedInt": func(got, want int64) template.HTMLAttr {
-			if got == want {
-				return `selected`
-			}
-			return ""
-		},
-		"checked": func(v bool) template.HTMLAttr {
-			if v {
-				return `checked`
-			}
-			return ""
-		},
-		"defaultStr": func(v, fallback string) string {
-			if v == "" {
-				return fallback
-			}
-			return v
-		},
-		"shortSHA": version.ShortCommit,
-	}).ParseFS(pagesFS, "templates/pages.html"),
+	template.New("").Funcs(localeTemplateFuncs(i18n.New("ja"))).ParseFS(pagesFS, "templates/pages.html"),
 )
 
-func render(w http.ResponseWriter, name string, data any) {
-	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	if err := pageTemplates.ExecuteTemplate(w, name, data); err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
+func localeTemplateFuncs(loc i18n.Localizer) template.FuncMap {
+	f := make(template.FuncMap, len(baseTemplateFuncs)+4)
+	for k, v := range baseTemplateFuncs {
+		f[k] = v
 	}
+	f["formatTimeDetail"] = formatTimeDetail
+	f["formatTimeList"] = func(v any) template.HTML { return formatTimeList(v, loc) }
+	f["statusLabel"] = func(status string) string { return statusLabel(loc, status) }
+	f["triggerLabel"] = func(kind string) string { return triggerLabel(loc, kind) }
+	f["statusChipColor"] = statusChipColor
+	f["reqData"] = func(required bool) string {
+		if required {
+			return "true"
+		}
+		return "false"
+	}
+	f["reqText"] = func(required bool) string {
+		if required {
+			return loc.T("common.required")
+		}
+		return loc.T("common.optional")
+	}
+	return f
+}
+
+func statusChipColor(status string) string {
+	switch status {
+	case "success":
+		return "green"
+	case "failed":
+		return "red"
+	case "running":
+		return "blue"
+	case "pending":
+		return "yellow"
+	default:
+		return "gray"
+	}
+}
+
+type pageLocalizer interface {
+	PageLocalizer() i18n.Localizer
+}
+
+func pageFromData(data any) i18n.Localizer {
+	if c, ok := data.(pageLocalizer); ok {
+		return c.PageLocalizer()
+	}
+	return i18n.New("ja")
+}
+
+func render(w http.ResponseWriter, name string, data any) {
+	loc := pageFromData(data)
+	tmpl, err := pageTemplates.Clone()
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+	tmpl = tmpl.Funcs(localeTemplateFuncs(loc))
+	var buf strings.Builder
+	if err := tmpl.ExecuteTemplate(&buf, name, data); err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	_, _ = w.Write([]byte(buf.String()))
 }

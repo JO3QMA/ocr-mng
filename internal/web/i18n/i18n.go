@@ -12,6 +12,8 @@ func New(lang string) Localizer {
 	return Localizer{lang: lang}
 }
 
+func (l Localizer) Lang() string { return l.lang }
+
 func (l Localizer) T(key string) string {
 	if msg, ok := catalogs[l.lang][key]; ok {
 		return msg
