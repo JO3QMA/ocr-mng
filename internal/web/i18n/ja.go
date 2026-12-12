@@ -227,6 +227,8 @@ var ja = map[string]string{
 	"form.repo_url_path":                   "Repo URL は Owner/Name の 2 セグメントである必要があります（例: /owner/name）。",
 	"form.default_branch":                  "デフォルトブランチ",
 	"form.trigger_label":                   "トリガーラベル",
+	"form.trigger_label_auto_hint":         "@autoを指定するとラベルなしで全オープンPRをポーリングし、新しいコミットごとに単一コメントでレビューします。その他の値は従来どおりラベルトリガーです。",
+	"repo.auto_missing_token":              "自動レビューではポーリング開始前にGitホストまたはリポジトリのPATが必要です。",
 	"form.poll_interval":                   "ポーリング間隔の上書き（秒）",
 	"form.comment_mode":                    "コメントモード",
 	"form.comment_inline":                  "インラインレビュー",
