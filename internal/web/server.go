@@ -209,6 +209,18 @@ func (s *Server) hostUpdate(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) renderHostForm(w http.ResponseWriter, r *http.Request, h store.GitHost, errMsg, action, titleKey, patHintKey string, showClear bool) {
 	p := s.pageLayout(r, titleKey, NavHosts)
+	var crumbs []breadcrumbItem
+	if h.ID > 0 {
+		crumbs = []breadcrumbItem{
+			{Label: p.L.T("page.hosts"), Href: "/hosts"},
+			{Label: h.Name, Href: ""},
+		}
+	} else {
+		crumbs = []breadcrumbItem{
+			{Label: p.L.T("page.hosts"), Href: "/hosts"},
+			{Label: p.L.T("page.new_host"), Href: ""},
+		}
+	}
 	render(w, "host_form", struct {
 		page
 		Host             store.GitHost
@@ -217,7 +229,8 @@ func (s *Server) renderHostForm(w http.ResponseWriter, r *http.Request, h store.
 		ErrMsg           string
 		HostPATRequired  bool
 		ShowClearPAT     bool
-	}{page: p, Host: h, FormTitle: p.Title, Action: action, ErrMsg: errMsg, HostPATRequired: patHintKey == "form.pat_required", ShowClearPAT: showClear})
+		Breadcrumbs      []breadcrumbItem
+	}{page: p, Host: h, FormTitle: p.Title, Action: action, ErrMsg: errMsg, HostPATRequired: patHintKey == "form.pat_required", ShowClearPAT: showClear, Breadcrumbs: crumbs})
 }
 
 func (s *Server) reposList(w http.ResponseWriter, r *http.Request) {
@@ -340,6 +353,18 @@ func (s *Server) renderRepoFormEx(w http.ResponseWriter, r *http.Request, repo s
 		deleteBlocked, deleteBlockReason = s.repoDeleteBlockedReason(r.Context(), repo.ID, p.L)
 	}
 	open := openDeleteDialog || deleteDialogFlag == "1" || deleteDialogErr != ""
+	var crumbs []breadcrumbItem
+	if repo.ID > 0 {
+		crumbs = []breadcrumbItem{
+			{Label: p.L.T("page.repos"), Href: "/repos"},
+			{Label: store.RepoDisplayName(repo.Owner, repo.Name), Href: ""},
+		}
+	} else {
+		crumbs = []breadcrumbItem{
+			{Label: p.L.T("page.repos"), Href: "/repos"},
+			{Label: p.L.T("page.new_repo"), Href: ""},
+		}
+	}
 	render(w, "repo_form", struct {
 		page
 		Repo              store.RepoView
@@ -358,6 +383,7 @@ func (s *Server) renderRepoFormEx(w http.ResponseWriter, r *http.Request, repo s
 		DeleteDialogErr   string
 		OpenDeleteDialog  bool
 		IsEdit            bool
+		Breadcrumbs       []breadcrumbItem
 	}{
 		page: p, Repo: repo, Hosts: hosts,
 		LLMRotation: buildLLMRotationWidget(p.L, "llm_pairs", false, llmOpts, repo.EffectiveLLMRotation()),
@@ -366,6 +392,7 @@ func (s *Server) renderRepoFormEx(w http.ResponseWriter, r *http.Request, repo s
 		ShowDeleteZone: repo.ID > 0, RepoConfirmName: store.RepoDisplayName(repo.Owner, repo.Name),
 		DeleteBlocked: deleteBlocked, DeleteBlockReason: deleteBlockReason,
 		DeleteDialogErr: deleteDialogErr, OpenDeleteDialog: open,
+		Breadcrumbs: crumbs,
 	})
 }
 

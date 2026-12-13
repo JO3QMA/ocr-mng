@@ -269,7 +269,7 @@ var en = map[string]string{
 	"run_detail.ocr_results":               "OCR results",
 	"run_detail.raw_json":                  "Show raw JSON",
 	"run_detail.ocr_output":                "OCR results",
-	"run_detail.summary.files_reviewed":    "Files reviewed",
+	"run_detail.summary.files_reviewed":    "Files in scope",
 	"run_detail.summary.comments":          "Comments",
 	"run_detail.summary.total_tokens":      "Total tokens",
 	"run_detail.summary.input_tokens":      "Input tokens",

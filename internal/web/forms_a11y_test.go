@@ -49,7 +49,8 @@ func TestFormFieldsHaveLabels(t *testing.T) {
 				HostPATRequired bool
 				ErrMsg          string
 				ShowClearPAT    bool
-			}{page: testPage(), FormTitle: "Host", Action: "/hosts", Host: host},
+				Breadcrumbs     []breadcrumbItem
+			}{page: testPage(), FormTitle: "Host", Action: "/hosts", Host: host, Breadcrumbs: nil},
 			formHint: `action="/hosts"`,
 		},
 		{
@@ -71,7 +72,8 @@ func TestFormFieldsHaveLabels(t *testing.T) {
 				DeleteBlockReason string
 				OpenDeleteDialog  bool
 				DeleteDialogErr   string
-			}{page: testPage(), FormTitle: "Repo", Action: "/repos", Repo: repoView, RepoURL: "https://github.com/acme/app", Hosts: []store.GitHost{host}, LLMRotation: widget},
+				Breadcrumbs       []breadcrumbItem
+			}{page: testPage(), FormTitle: "Repo", Action: "/repos", Repo: repoView, RepoURL: "https://github.com/acme/app", Hosts: []store.GitHost{host}, LLMRotation: widget, Breadcrumbs: nil},
 			formHint: `action="/repos"`,
 		},
 		{

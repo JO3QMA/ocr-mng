@@ -9,7 +9,7 @@
 
 {{define "drawer_nav_items"}}
 <li><a class="dads-menu-list__item" href="/" data-type="standard" data-size="regular"{{if eq $.NavActive "dashboard"}} data-current aria-current="page"{{end}}><span class="dads-menu-list__label">{{$.L.T "nav.dashboard"}}</span></a></li>
-<li><a class="dads-menu-list__item" href="/runs" data-type="standard" data-size="regular"{{if eq $.NavActive "runs"}} data-current aria-current="page"{{end}}><span class="dads-menu-list__label">{{$.L.T "nav.runs"}}</span></a></li>
+<li><a class="dads-menu-list__item" href="/runs" data-type="standard" data-size="regular"{{if eq $.NavActive "runs"}} data-current aria-current="page"{{end}}><span class="dads-menu-list__label">{{$.L.T "nav.runs"}}</span>{{if ge $.FailedRuns24h 1}}<span class="dads-chip-label" data-style="filled-2" data-color="red"><span class="dads-u-visually-hidden">{{$.L.T "status.failed"}}</span>{{$.FailedRuns24h}}<span class="dads-u-visually-hidden">件</span></span>{{end}}</a></li>
 <li><a class="dads-menu-list__item" href="/repos" data-type="standard" data-size="regular"{{if eq $.NavActive "repos"}} data-current aria-current="page"{{end}}><span class="dads-menu-list__label">{{$.L.T "nav.repos"}}</span></a></li>
 <li><a class="dads-menu-list__item" href="/hosts" data-type="standard" data-size="regular"{{if eq $.NavActive "hosts"}} data-current aria-current="page"{{end}}><span class="dads-menu-list__label">{{$.L.T "nav.hosts"}}</span></a></li>
 <li><a class="dads-menu-list__item" href="/llm-providers" data-type="standard" data-size="regular"{{if eq $.NavActive "llm"}} data-current aria-current="page"{{end}}><span class="dads-menu-list__label">{{$.L.T "nav.llm_providers"}}</span></a></li>
@@ -101,11 +101,17 @@ dlg.querySelectorAll("a").forEach(function(a){a.addEventListener("click",functio
 {{if .Flash}}<div class="rm-flash">{{.Flash}}</div>{{end}}
 {{end}}
 
+{{define "breadcrumb_sep_icon"}}
+<svg class="dads-breadcrumb__separator-icon" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M4.5 11L4 10.5L8 6.5L4 2.5L4.5 2L9 6.5L4.5 11Z" fill="currentcolor"/></svg>
+{{end}}
+
 {{define "breadcrumb_nav"}}
 {{if .Breadcrumbs}}
-<nav aria-label="breadcrumb"><ol class="dads-breadcrumb">
-{{range $i, $c := .Breadcrumbs}}{{if $i}}<li class="dads-breadcrumb__item"><span class="dads-breadcrumb__separator" aria-hidden="true"></span></li>{{end}}
-<li class="dads-breadcrumb__item">{{if $c.Href}}<a class="dads-breadcrumb__item-inner" href="{{$c.Href}}">{{$c.Label}}</a>{{else}}<span class="dads-breadcrumb__item-inner" aria-current="page">{{$c.Label}}</span>{{end}}</li>
+<nav class="rm-breadcrumb" aria-label="breadcrumb">
+<ol class="dads-breadcrumb">
+{{range $i, $c := .Breadcrumbs}}
+{{if $i}}<li class="dads-breadcrumb__sep" aria-hidden="true"><span class="dads-breadcrumb__separator">{{template "breadcrumb_sep_icon"}}</span></li>{{end}}
+<li class="dads-breadcrumb__item">{{if $c.Href}}<a class="dads-breadcrumb__link" href="{{$c.Href}}">{{$c.Label}}</a>{{else}}{{if eq (add $i 1) (len $.Breadcrumbs)}}<span aria-current="page">{{$c.Label}}</span>{{else}}{{$c.Label}}{{end}}{{end}}</li>
 {{end}}
 </ol></nav>
 {{end}}
@@ -254,7 +260,7 @@ sync();
 <input type="hidden" name="pr_number" value="{{.PRNumber}}">
 <button type="submit" class="dads-button" data-type="outline" data-size="sm">{{$.L.T "btn.retry"}}</button>
 </form>
-<a class="dads-button" data-type="outline" data-size="sm" href="/runs/{{.ID}}">{{$.L.T "btn.detail"}}</a>
+<a class="dads-button rm-banner-detail-btn" data-type="outline" data-size="sm" href="/runs/{{.ID}}">{{$.L.T "btn.detail"}}</a>
 </div>
 </div>
 {{end}}
@@ -312,6 +318,7 @@ sync();
 
 {{define "host_form"}}
 {{template "head" .}}
+{{template "breadcrumb_nav" .}}
 <div class="rm-pagehead">
 <div class="dads-heading" data-size="32"><h1>{{.FormTitle}}</h1></div>
 </div>
@@ -573,6 +580,7 @@ none.addEventListener("click",function(e){e.preventDefault();boxes().forEach(fun
 
 {{define "repo_form"}}
 {{template "head" .}}
+{{template "breadcrumb_nav" .}}
 <div class="rm-pagehead">
 <div class="rm-pagehead__title"><div class="dads-heading" data-size="32"><h1>{{.FormTitle}}</h1></div></div>
 </div>
@@ -665,7 +673,6 @@ none.addEventListener("click",function(e){e.preventDefault();boxes().forEach(fun
 {{if .ShowClearPAT}}<label class="dads-checkbox" data-size="sm" for="repo-clear-pat"><span class="dads-checkbox__checkbox"><input id="repo-clear-pat" class="dads-checkbox__input" type="checkbox" name="clear_pat"></span><span class="dads-checkbox__label">{{.L.T "form.clear_repo_pat"}}</span></label>{{end}}
 </div>
 <div class="rm-bar"><button type="submit" class="dads-button" data-type="solid-fill" data-size="md">{{.L.T "btn.save"}}</button> <a class="dads-button" data-type="outline" data-size="md" href="/repos">{{.L.T "btn.cancel"}}</a></div>
-</form>
 {{if .ShowDeleteZone}}
 <div class="rm-card rm-danger">
 <h2>{{.L.T "repo.danger_zone"}}</h2>
@@ -718,6 +725,7 @@ if(input){input.addEventListener("input",sync);}
 </script>
 </div>
 {{end}}
+</form>
 {{template "llm_rotation_script" .}}
 {{template "foot" .}}
 {{end}}
@@ -725,13 +733,7 @@ if(input){input.addEventListener("input",sync);}
 {{define "repo_runs"}}
 {{template "head" .}}
 {{template "flash" .}}
-{{if .Breadcrumbs}}
-<nav aria-label="breadcrumb"><ol class="dads-breadcrumb">
-{{range $i, $c := .Breadcrumbs}}{{if $i}}<li class="dads-breadcrumb__item"><span class="dads-breadcrumb__separator" aria-hidden="true"></span></li>{{end}}
-<li class="dads-breadcrumb__item">{{if $c.Href}}<a class="dads-breadcrumb__item-inner" href="{{$c.Href}}">{{$c.Label}}</a>{{else}}<span class="dads-breadcrumb__item-inner" aria-current="page">{{$c.Label}}</span>{{end}}</li>
-{{end}}
-</ol></nav>
-{{end}}
+{{template "breadcrumb_nav" .}}
 <div class="rm-pagehead">
 <div class="dads-heading" data-size="32"><h1>{{.Repo.Owner}}/{{.Repo.Name}} — {{.L.T "page.runs"}}</h1></div>
 </div>
@@ -765,13 +767,7 @@ if(input){input.addEventListener("input",sync);}
 {{define "run_detail"}}
 {{template "head" .}}
 {{if eq .Run.Status "running"}}<script>setTimeout(function(){location.reload()},5000)</script>{{end}}
-{{if .Breadcrumbs}}
-<nav aria-label="breadcrumb"><ol class="dads-breadcrumb">
-{{range $i, $c := .Breadcrumbs}}{{if $i}}<li class="dads-breadcrumb__item"><span class="dads-breadcrumb__separator" aria-hidden="true"></span></li>{{end}}
-<li class="dads-breadcrumb__item">{{if $c.Href}}<a class="dads-breadcrumb__item-inner" href="{{$c.Href}}">{{$c.Label}}</a>{{else}}<span class="dads-breadcrumb__item-inner" aria-current="page">{{$c.Label}}</span>{{end}}</li>
-{{end}}
-</ol></nav>
-{{end}}
+{{template "breadcrumb_nav" .}}
 <div class="rm-pagehead">
 <div class="rm-pagehead__title">
 <div class="dads-heading" data-size="32"><h1>{{runPrimaryLabel .Run}}</h1></div>

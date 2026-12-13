@@ -86,7 +86,7 @@ func TestBuildSummaryView(t *testing.T) {
 			},
 			wantVisible: true,
 			wantRows: []summaryRow{
-				{loc.T("run_detail.summary.files_reviewed"), "16"},
+				{loc.T("run_detail.summary.files_reviewed"), "16"}, // label: 対象ファイル数
 				{loc.T("run_detail.summary.comments"), "6"},
 				{loc.T("run_detail.summary.total_tokens"), "1,344,922"},
 				{loc.T("run_detail.summary.input_tokens"), "1,269,674"},
@@ -252,7 +252,7 @@ func TestRenderRunDetailSummary(t *testing.T) {
 	}
 	for _, want := range []string{
 		"OCR結果",
-		"レビューしたファイル数",
+		"対象ファイル数",
 		"16",
 		"1,344,922",
 		"3m55s",

@@ -269,7 +269,7 @@ var ja = map[string]string{
 	"run_detail.ocr_results":               "OCR結果",
 	"run_detail.raw_json":                  "生JSONを表示",
 	"run_detail.ocr_output":                "OCR結果",
-	"run_detail.summary.files_reviewed":    "レビューしたファイル数",
+	"run_detail.summary.files_reviewed":    "対象ファイル数",
 	"run_detail.summary.comments":          "指摘件数",
 	"run_detail.summary.total_tokens":      "トークン合計",
 	"run_detail.summary.input_tokens":      "入力トークン",
