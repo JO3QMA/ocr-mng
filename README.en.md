@@ -49,6 +49,7 @@ Image: [`ghcr.io/jo3qma/ocr-mng`](https://github.com/jo3qma/ocr-mng/pkgs/contain
 | `RM_LISTEN_ADDR` | No | Listen address (default `:8080`) |
 | `RM_DATA_DIR` | No | Data directory for SQLite, mirrors, etc. (default `/data`) |
 | `RM_OCR_BINARY` | No | OCR executable name (default `ocr`) |
+| `RM_TIMEZONE` | No | IANA timezone for WebUI timestamps (default `Asia/Tokyo`) |
 
 See also [`.env.example`](.env.example).
 

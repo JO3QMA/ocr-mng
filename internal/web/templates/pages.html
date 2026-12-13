@@ -5,92 +5,9 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{{.Title}} — {{.L.T "app.name"}}</title>
-<style>
-:root { font-family: system-ui, sans-serif; color: #1a1a1a; background: #f6f7f9; }
-body { margin: 0; }
-header { background: #111827; color: #fff; padding: 1rem 1.5rem; }
-header a { color: #cbd5e1; margin-right: 1rem; text-decoration: none; }
-header a:hover { color: #fff; }
-main { max-width: 960px; margin: 1.5rem auto; padding: 0 1rem; }
-.card { background: #fff; border-radius: 8px; padding: 1rem 1.25rem; margin-bottom: 1rem; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
-table { width: 100%; border-collapse: collapse; }
-th, td { text-align: left; padding: .5rem; border-bottom: 1px solid #e5e7eb; }
-label { display: block; margin-top: .75rem; font-weight: 600; }
-input:not([type="checkbox"]):not([type="radio"]), select, textarea { width: 100%; padding: .5rem; margin-top: .25rem; box-sizing: border-box; }
-button, .btn { display: inline-block; background: #2563eb; color: #fff; border: 0; padding: .5rem 1rem; border-radius: 6px; cursor: pointer; text-decoration: none; font: inherit; line-height: inherit; box-sizing: border-box; vertical-align: middle; }
-.btn.secondary { background: #6b7280; }
-.btn.accent { background: #16a34a; }
-.btn.danger { background: #dc2626; color: #fff; }
-.btn.danger:hover:not(:disabled) { filter: brightness(0.92); }
-.btn.danger:disabled,
-button.btn.danger[disabled] {
-  background: #e5e7eb;
-  color: #6b7280;
-  border: 1px solid #d1d5db;
-  opacity: 1;
-  cursor: not-allowed;
-  filter: none;
-}
-.btn.danger-outline { background: transparent; color: #dc2626; border: 2px solid #dc2626; }
-.btn.danger-outline:hover { background: #fef2f2; }
-.btn.danger-outline:disabled { opacity: .55; cursor: not-allowed; background: transparent; }
-.danger-zone { border: 1px solid #fecaca; margin-top: 1rem; }
-.danger-zone h2 { margin-top: 0; color: #b91c1c; font-size: 1.1rem; }
-.danger-zone-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; margin-top: .5rem; }
-.danger-zone .danger-zone-hint { color: #6b7280; font-size: .95rem; }
-.repo-delete-dialog {
-  border: 0; border-radius: 8px; padding: 1.25rem; box-sizing: border-box;
-  box-shadow: 0 8px 30px rgba(0,0,0,.2);
-}
-dialog.repo-delete-dialog[open] {
-  position: fixed; top: 50%;
-  left: max(16px, calc((100vw - min(28rem, calc(100vw - 32px))) / 2));
-  width: calc(100vw - 32px);
-  max-width: min(28rem, calc(100vw - 32px));
-  right: auto; margin: 0;
-  transform: translateY(-50%); max-height: calc(100vh - 32px); overflow: auto;
-}
-.repo-delete-irreversible { color: #b91c1c; font-weight: 700; margin: .75rem 0 12px; }
-.repo-delete-dialog::backdrop { background: rgba(0,0,0,.45); }
-.repo-delete-dialog ul { margin: .75rem 0; padding-left: 1.25rem; }
-.repo-delete-dialog label.confirm-delete-label { font-weight: 400; }
-.repo-delete-dialog label.confirm-delete-label strong { font-weight: 700; }
-.repo-delete-dialog input { margin-top: .35rem; }
-.btn:hover { filter: brightness(0.92); }
-.btn:focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
-.btn-row { display: flex; gap: .5rem; margin-top: 1rem; flex-wrap: wrap; align-items: center; }
-.inline-action { display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; }
-.inline-action input:not([type="checkbox"]) { width: auto; max-width: 8rem; margin-top: 0; }
-.settings-toggle { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-top: .75rem; font-weight: 600; cursor: pointer; }
-.settings-toggle-inline { justify-content: flex-start; gap: .5rem; margin-top: 0; }
-.settings-toggle-input {
-  appearance: none; -webkit-appearance: none; flex-shrink: 0; width: 2.75rem; height: 1.5rem; margin: 0; padding: 0;
-  border-radius: 999px; background: #9ca3af; position: relative; cursor: pointer; transition: background .15s ease;
-}
-.settings-toggle-input::before {
-  content: ""; position: absolute; top: 2px; left: 2px; width: calc(1.5rem - 4px); height: calc(1.5rem - 4px);
-  border-radius: 50%; background: #fff; transition: transform .15s ease;
-}
-.settings-toggle-input:checked { background: #2563eb; }
-.settings-toggle-input:checked::before { transform: translateX(1.25rem); }
-.settings-toggle-input:focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
-.confirm-checkbox { display: flex; align-items: center; gap: .5rem; margin-top: .75rem; font-weight: 600; cursor: pointer; }
-.confirm-checkbox input { width: auto; margin: 0; padding: 0; flex-shrink: 0; }
-.confirm-checkbox input:focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
-@media (prefers-reduced-motion: reduce) {
-  .settings-toggle-input, .settings-toggle-input::before { transition: none; }
-}
-.flash { background: #ecfdf5; border: 1px solid #6ee7b7; padding: .75rem; border-radius: 6px; margin-bottom: 1rem; }
-.error { background: #fef2f2; border-color: #fca5a5; }
-.badge { display: inline-block; padding: .15rem .5rem; border-radius: 999px; font-size: .85rem; }
-.badge.success { background: #dcfce7; }
-.badge.failed { background: #fee2e2; }
-.badge.running { background: #dbeafe; }
-.llm-rotation .hidden { display: none !important; }
-.llm-rotation-rows select { margin-top: .25rem; display: block; }
-.llm-rotation-add { margin-top: .25rem; }
-.llm-rotation button:disabled { opacity: .55; cursor: not-allowed; }
-</style>
+<link rel="stylesheet" href="/static/tokens.css">
+<link rel="stylesheet" href="/static/dads.css">
+<link rel="stylesheet" href="/static/app.css">
 </head>
 <body>
 <header>
@@ -114,30 +31,51 @@ dialog.repo-delete-dialog[open] {
 </html>
 {{end}}
 
+{{define "dads_chevron"}}
+<svg class="dads-select__chevron" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 17L3 8L4 7L12 15L20 7L21 8L12 17Z" fill="currentcolor"/></svg>
+{{end}}
+
+{{define "status_chip"}}
+<span class="dads-chip-label" data-style="filled-1" data-color="{{statusChipColor .}}">{{statusLabel .}}</span>
+{{end}}
+
+{{define "flash"}}
+{{if .Flash}}<div class="rm-flash">{{.Flash}}</div>{{end}}
+{{end}}
+
 {{define "llm_rotation_widget"}}
-<div class="llm-rotation" data-field="{{.FieldName}}" data-require-min="{{.RequireMin}}" data-option-count="{{.OptionCount}}">
+<div class="llm-rotation" data-field="{{.FieldName}}" data-row-prefix="{{.Labels.RowPrefix}}" data-require-min="{{.RequireMin}}" data-option-count="{{.OptionCount}}" role="group" aria-labelledby="llm-rotation-label-{{.FieldName}}">
 <div class="llm-rotation-rows">
-{{range $val := .Values}}
-<select class="llm-rotation-row" name="{{$.FieldName}}">
+{{range $i, $val := .Values}}
+<div class="llm-rotation-row-item">
+<label class="dads-u-visually-hidden" for="llm-rotation-{{$.FieldName}}-{{$i}}">{{$.Labels.RowPrefix}} {{add $i 1}}</label>
+<span class="dads-select"><span class="dads-select__control">
+<select class="llm-rotation-row dads-select__select" id="llm-rotation-{{$.FieldName}}-{{$i}}" name="{{$.FieldName}}" data-size="md">
 <option value="0:0">{{$.Labels.ClearRow}}</option>
 {{range $.Options}}
 <option value="{{.Value}}" {{if eq .Value $val}}selected{{end}}>{{.Label}}</option>
 {{end}}
 </select>
+<svg class="dads-select__chevron" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 17L3 8L4 7L12 15L20 7L21 8L12 17Z" fill="currentcolor"/></svg>
+</span></span>
+</div>
 {{end}}
 </div>
 <div class="llm-rotation-add">
-<button type="button" class="btn secondary llm-rotation-add-btn">{{.Labels.Add}}</button>
-<p class="hint llm-rotation-no-add hidden">{{.Labels.NoAdd}}</p>
+<button type="button" class="dads-button llm-rotation-add-btn" data-type="outline" data-size="md">{{.Labels.Add}}</button>
+<p id="llm-rotation-no-add-{{.FieldName}}" class="hint llm-rotation-no-add hidden">{{.Labels.NoAdd}}</p>
 </div>
-{{if .RequireMin}}<p class="hint llm-rotation-min hidden">{{.Labels.RequireMin}}</p>{{end}}
+{{if .RequireMin}}<p id="llm-rotation-min-{{.FieldName}}" class="hint llm-rotation-min hidden" aria-live="polite">{{.Labels.RequireMin}}</p>{{end}}
 <template class="llm-rotation-row-tpl">
-<select class="llm-rotation-row" name="{{.FieldName}}">
+<span class="dads-select"><span class="dads-select__control">
+<select class="llm-rotation-row dads-select__select" name="{{.FieldName}}" data-size="md">
 <option value="0:0">{{.Labels.ClearRow}}</option>
 {{range .Options}}
 <option value="{{.Value}}">{{.Label}}</option>
 {{end}}
 </select>
+<svg class="dads-select__chevron" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 17L3 8L4 7L12 15L20 7L21 8L12 17Z" fill="currentcolor"/></svg>
+</span></span>
 </template>
 </div>
 {{end}}
@@ -172,33 +110,34 @@ var o=document.createElement("option");o.value=opt.v;o.textContent=opt.t;if(opt.
 function updateAdd(){if(!addBtn||!noAdd||!maxOpts)return;var used=selected().length;if(used>=maxOpts){addBtn.classList.add("hidden");noAdd.classList.remove("hidden");}else{addBtn.classList.remove("hidden");noAdd.classList.add("hidden");}}
 function updateSave(){if(!requireMin||!saveBtn)return;var c=selected().length;saveBtn.disabled=c===0;if(minHint)minHint.classList.toggle("hidden",c>0);}
 function sync(){refreshOptions();updateAdd();updateSave();}
-function wire(sel){sel.addEventListener("change",function(){if(sel.value==="0:0")sel.remove();sync();});}
-if(addBtn)addBtn.addEventListener("click",function(){var s=tpl.content.firstElementChild.cloneNode(true);wire(s);rows.appendChild(s);sync();});
-rows.querySelectorAll("select").forEach(wire);sync();
+function wire(sel){sel.addEventListener("change",function(){if(sel.value==="0:0"){var item=sel.closest(".llm-rotation-row-item");if(item)item.remove();else sel.remove();sync();}});}
+function rowLabel(idx){var lbl=document.createElement("label");lbl.className="dads-u-visually-hidden";lbl.htmlFor="llm-rotation-"+root.dataset.field+"-"+idx;lbl.textContent=(root.dataset.rowPrefix||"Row")+" "+(idx+1);return lbl;}
+function wrapSelect(sel){var wrap=document.createElement("span");wrap.className="dads-select";var ctrl=document.createElement("span");ctrl.className="dads-select__control";sel.classList.add("dads-select__select");sel.dataset.size="md";ctrl.appendChild(sel);var svg=document.createElementNS("http://www.w3.org/2000/svg","svg");svg.setAttribute("class","dads-select__chevron");svg.setAttribute("width","16");svg.setAttribute("height","16");svg.setAttribute("viewBox","0 0 24 24");svg.setAttribute("aria-hidden","true");var path=document.createElementNS("http://www.w3.org/2000/svg","path");path.setAttribute("d","M12 17L3 8L4 7L12 15L20 7L21 8L12 17Z");path.setAttribute("fill","currentcolor");svg.appendChild(path);ctrl.appendChild(svg);wrap.appendChild(ctrl);return wrap;}
+function appendRow(sel,idx){sel.id="llm-rotation-"+root.dataset.field+"-"+idx;var item=document.createElement("div");item.className="llm-rotation-row-item";item.appendChild(rowLabel(idx));item.appendChild(wrapSelect(sel));rows.appendChild(item);}
+var nextIdx=0;
+rows.querySelectorAll("select").forEach(function(s){var parts=(s.id||"").split("-");var n=parseInt(parts[parts.length-1],10);if(!isNaN(n)&&n>=nextIdx)nextIdx=n+1;wire(s);});
+if(addBtn)addBtn.addEventListener("click",function(){var s=tpl.content.querySelector("select").cloneNode(true);wire(s);appendRow(s,nextIdx);nextIdx++;sync();});
+sync();
 });});
 </script>
 {{end}}
 
-{{define "flash"}}
-{{if .Flash}}<div class="flash">{{.Flash}}</div>{{end}}
-{{end}}
-
 {{define "dashboard"}}
 {{template "head" .}}
-{{if .Flash}}<div class="flash">{{.Flash}}</div>{{end}}
-<div class="card"><h1>{{.L.T "page.dashboard"}}</h1>
+{{if .Flash}}<div class="rm-flash">{{.Flash}}</div>{{end}}
+<div class="rm-card"><h1>{{.L.T "page.dashboard"}}</h1>
 <p>{{.L.T "dashboard.registered_hosts"}}: {{.HostCount}} · {{.L.T "dashboard.registered_repos"}}: {{.RepoCount}}</p></div>
-<div class="card">
+<div class="rm-card">
 <h2>{{.L.T "dashboard.recent_runs"}}</h2>
 {{if not .Runs}}<p>{{.L.T "dashboard.no_runs"}}</p>{{else}}
-<table><thead><tr><th>{{.L.T "table.id"}}</th><th>{{.L.T "table.repo"}}</th><th>{{.L.T "table.pr"}}</th><th>{{.L.T "table.status"}}</th><th>{{.L.T "table.llm"}}</th><th>{{.L.T "table.trigger"}}</th><th>{{.L.T "table.started"}}</th></tr></thead>
+<div class="rm-table-scroll"><table><thead><tr><th>{{.L.T "table.id"}}</th><th>{{.L.T "table.repo"}}</th><th>{{.L.T "table.pr"}}</th><th>{{.L.T "table.status"}}</th><th>{{.L.T "table.llm"}}</th><th>{{.L.T "table.trigger"}}</th><th>{{.L.T "table.started"}}</th></tr></thead>
 <tbody>{{range .Runs}}<tr>
 <td><a href="/runs/{{.ID}}">{{.ID}}</a></td>
 <td>{{.RepoDisplay}}</td><td>#{{.PRNumber}}</td>
-<td><span class="badge {{.Status}}">{{.Status}}</span></td>
+<td>{{template "status_chip" .Status}}</td>
 <td>{{.LLMDisplay}}</td>
-<td>{{.TriggerKind}}</td><td>{{formatTime .StartedAt}}</td>
-</tr>{{end}}</tbody></table>
+<td>{{triggerLabel .TriggerKind}}</td><td>{{formatTimeList .StartedAt}}</td>
+</tr>{{end}}</tbody></table></div>
 {{end}}
 </div>
 {{template "foot" .}}
@@ -207,16 +146,16 @@ rows.querySelectorAll("select").forEach(wire);sync();
 {{define "hosts"}}
 {{template "head" .}}
 {{template "flash" .}}
-<div class="card">
+<div class="rm-card">
 <h1>{{.L.T "page.hosts"}}</h1>
-<p><a class="btn" href="/hosts/new">{{.L.T "btn.add_host"}}</a></p>
+<p><a class="dads-button" data-type="solid-fill" data-size="md" href="/hosts/new">{{.L.T "btn.add_host"}}</a></p>
 {{if not .Hosts}}<p>{{.L.T "hosts.none"}}</p>{{else}}
-<table><thead><tr><th>{{.L.T "table.name"}}</th><th>{{.L.T "table.kind"}}</th><th>{{.L.T "table.api"}}</th><th>{{.L.T "table.pat"}}</th><th></th></tr></thead>
+<div class="rm-table-scroll"><table><thead><tr><th>{{.L.T "table.name"}}</th><th>{{.L.T "table.kind"}}</th><th>{{.L.T "table.api"}}</th><th>{{.L.T "table.pat"}}</th><th></th></tr></thead>
 <tbody>{{range .Hosts}}<tr>
 <td>{{.Name}}</td><td>{{.Kind}}</td><td>{{.APIBaseURL}}</td>
 <td>{{if .HasHostPAT}}{{$.L.T "pat.configured"}}{{else}}{{$.L.T "pat.missing"}}{{end}}</td>
 <td><a href="/hosts/{{.ID}}/edit">{{$.L.T "link.edit"}}</a></td>
-</tr>{{end}}</tbody></table>
+</tr>{{end}}</tbody></table></div>
 {{end}}
 </div>
 {{template "foot" .}}
@@ -224,21 +163,35 @@ rows.querySelectorAll("select").forEach(wire);sync();
 
 {{define "host_form"}}
 {{template "head" .}}
-<div class="card">
+<div class="rm-card">
 <h1>{{.FormTitle}}</h1>
-{{if .ErrMsg}}<div class="flash error">{{.ErrMsg}}</div>{{end}}
+{{if .ErrMsg}}<div class="rm-flash rm-flash-error">{{.ErrMsg}}</div>{{end}}
 <form method="post" action="{{.Action}}">
-<label>{{.L.T "form.name"}}</label><input name="name" value="{{.Host.Name}}" required>
-<label>{{.L.T "form.kind"}}</label>
-<select name="kind">
+<div class="dads-form-control-label" data-size="md">
+<label class="dads-form-control-label__label" for="host-name">{{.L.T "form.name"}} <span class="dads-form-control-label__requirement" data-required="true">{{.L.T "common.required"}}</span></label>
+<div class="dads-form-control-label__field"><span class="rm-w-m dads-input-text"><input class="dads-input-text__input" data-size="md" id="host-name" name="name" value="{{.Host.Name}}" required aria-required="true"></span></div>
+</div>
+<div class="dads-form-control-label" data-size="md">
+<label class="dads-form-control-label__label" for="host-kind">{{.L.T "form.kind"}} <span class="dads-form-control-label__requirement" data-required="true">{{.L.T "common.required"}}</span></label>
+<div class="dads-form-control-label__field"><span class="rm-w-m dads-select"><span class="dads-select__control"><select class="dads-select__select" data-size="md" id="host-kind" name="kind" required aria-required="true">
 <option value="github" {{selected .Host.Kind "github"}}>GitHub</option>
 <option value="gitea" {{selected .Host.Kind "gitea"}}>Gitea</option>
-</select>
-<label>{{.L.T "form.api_base_url"}}</label><input name="api_base_url" value="{{.Host.APIBaseURL}}" required>
-<label>{{.L.T "form.web_base_url"}}</label><input name="web_base_url" value="{{.Host.WebBaseURL}}" required>
-<label>{{.L.T "form.host_pat"}} {{.PATHint}}</label><input name="host_pat" type="password" autocomplete="new-password">
-{{if .ShowClearPAT}}<label class="confirm-checkbox"><input type="checkbox" name="clear_pat"> <span>{{.L.T "form.clear_pat"}}</span></label>{{end}}
-<p class="btn-row"><button type="submit" class="btn">{{.L.T "btn.save"}}</button> <a class="btn secondary" href="/hosts">{{.L.T "btn.cancel"}}</a></p>
+</select><svg class="dads-select__chevron" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 17L3 8L4 7L12 15L20 7L21 8L12 17Z" fill="currentcolor"/></svg></span></span></div>
+</div>
+<div class="dads-form-control-label" data-size="md">
+<label class="dads-form-control-label__label" for="host-api-base-url">{{.L.T "form.api_base_url"}} <span class="dads-form-control-label__requirement" data-required="true">{{.L.T "common.required"}}</span></label>
+<div class="dads-form-control-label__field"><span class="dads-input-text"><input class="dads-input-text__input" data-size="md" id="host-api-base-url" name="api_base_url" value="{{.Host.APIBaseURL}}" required aria-required="true"></span></div>
+</div>
+<div class="dads-form-control-label" data-size="md">
+<label class="dads-form-control-label__label" for="host-web-base-url">{{.L.T "form.web_base_url"}} <span class="dads-form-control-label__requirement" data-required="true">{{.L.T "common.required"}}</span></label>
+<div class="dads-form-control-label__field"><span class="dads-input-text"><input class="dads-input-text__input" data-size="md" id="host-web-base-url" name="web_base_url" value="{{.Host.WebBaseURL}}" required aria-required="true"></span></div>
+</div>
+<div class="dads-form-control-label" data-size="md">
+<label class="dads-form-control-label__label" for="host-pat">{{.L.T "form.host_pat"}} <span class="dads-form-control-label__requirement" data-required="{{reqData .HostPATRequired}}">{{reqText .HostPATRequired}}</span></label>
+<div class="dads-form-control-label__field"><span class="dads-input-text"><input id="host-pat" class="dads-input-text__input" name="host_pat" type="password" data-size="md" autocomplete="new-password"{{if .HostPATRequired}} required aria-required="true"{{end}}></span></div>
+</div>
+{{if .ShowClearPAT}}<label class="confirm-checkbox" for="host-clear-pat"><input id="host-clear-pat" type="checkbox" name="clear_pat"> <span>{{.L.T "form.clear_pat"}}</span></label>{{end}}
+<p class="rm-actions"><button type="submit" class="dads-button" data-type="solid-fill" data-size="md">{{.L.T "btn.save"}}</button> <a class="dads-button" data-type="outline" data-size="md" href="/hosts">{{.L.T "btn.cancel"}}</a></p>
 </form>
 </div>
 {{template "foot" .}}
@@ -247,17 +200,17 @@ rows.querySelectorAll("select").forEach(wire);sync();
 {{define "llm_providers"}}
 {{template "head" .}}
 {{template "flash" .}}
-<div class="card">
+<div class="rm-card">
 <h1>{{.L.T "page.llm_providers"}}</h1>
-<p><a class="btn" href="/llm-providers/new">{{.L.T "btn.add_llm_provider"}}</a></p>
+<p><a class="dads-button" data-type="solid-fill" data-size="md" href="/llm-providers/new">{{.L.T "btn.add_llm_provider"}}</a></p>
 {{if not .Providers}}<p>{{.L.T "llm.none"}}</p>{{else}}
-<table><thead><tr><th>{{.L.T "table.name"}}</th><th>{{.L.T "table.kind"}}</th><th>{{.L.T "form.provider_key"}}</th><th>{{.L.T "table.api_key"}}</th><th>{{.L.T "table.enabled"}}</th><th></th></tr></thead>
+<div class="rm-table-scroll"><table><thead><tr><th>{{.L.T "table.name"}}</th><th>{{.L.T "table.kind"}}</th><th>{{.L.T "form.provider_key"}}</th><th>{{.L.T "table.api_key"}}</th><th>{{.L.T "table.enabled"}}</th><th></th></tr></thead>
 <tbody>{{range .Providers}}<tr>
 <td>{{.Name}}</td><td>{{.Kind}}</td><td><code>{{.ProviderKey}}</code></td>
 <td>{{if .HasAPIKey}}{{$.L.T "pat.configured"}}{{else}}{{$.L.T "pat.missing"}}{{end}}</td>
 <td>{{if .Enabled}}{{$.L.T "yes"}}{{else}}{{$.L.T "no"}}{{end}}</td>
 <td><a href="/llm-providers/{{.ID}}/edit">{{$.L.T "link.edit"}}</a></td>
-</tr>{{end}}</tbody></table>
+</tr>{{end}}</tbody></table></div>
 {{end}}
 </div>
 {{template "foot" .}}
@@ -266,93 +219,136 @@ rows.querySelectorAll("select").forEach(wire);sync();
 {{define "llm_provider_form"}}
 {{template "head" .}}
 {{template "flash" .}}
-<div class="card">
+<div class="rm-card">
 <h1>{{.FormTitle}}</h1>
-{{if .ErrMsg}}<div class="flash error">{{.ErrMsg}}</div>{{end}}
-{{if .TestMsg}}{{if .TestOK}}<div class="flash">{{.TestMsg}}</div>{{else}}<div class="flash error">{{.TestMsg}}</div>{{end}}{{end}}
-<form method="post" action="{{.Action}}" id="llm-provider-form">
+{{if .ErrMsg}}<div class="rm-flash rm-flash-error">{{.ErrMsg}}</div>{{end}}
+{{if .TestMsg}}{{if .TestOK}}<div class="rm-flash">{{.TestMsg}}</div>{{else}}<div class="rm-flash rm-flash-error">{{.TestMsg}}</div>{{end}}{{end}}
+<form method="post" action="{{.Action}}" id="llm-provider-form" data-txt-required="{{.L.T "common.required"}}" data-txt-optional="{{.L.T "common.optional"}}">
 {{if .Provider.ID}}
-<label class="settings-toggle"><span>{{.L.T "form.enabled"}}</span><input class="settings-toggle-input" type="checkbox" name="enabled" {{checked .Provider.Enabled}}></label>
+<label class="settings-toggle" for="llm-provider-enabled"><span>{{.L.T "form.enabled"}}</span><input id="llm-provider-enabled" class="settings-toggle-input" type="checkbox" name="enabled" {{checked .Provider.Enabled}}></label>
 {{end}}
-<label>{{.L.T "form.name"}}</label><input name="name" value="{{.Provider.Name}}" required>
-<label>{{.L.T "form.builtin_preset"}}</label>
-<select name="builtin_preset">
+<div class="dads-form-control-label" data-size="md">
+<label class="dads-form-control-label__label" for="llm-provider-name">{{.L.T "form.name"}} <span class="dads-form-control-label__requirement" data-required="true">{{.L.T "common.required"}}</span></label>
+<div class="dads-form-control-label__field"><span class="rm-w-m dads-input-text"><input class="dads-input-text__input" data-size="md" id="llm-provider-name" name="name" value="{{.Provider.Name}}" required aria-required="true"></span></div>
+</div>
+<div class="dads-form-control-label" data-size="md">
+<label class="dads-form-control-label__label" for="llm-builtin-preset">{{.L.T "form.builtin_preset"}} <span class="dads-form-control-label__requirement" data-required="false">{{.L.T "common.optional"}}</span></label>
+<div class="dads-form-control-label__field"><span class="rm-w-m dads-select"><span class="dads-select__control"><select class="dads-select__select" data-size="md" id="llm-builtin-preset" name="builtin_preset" aria-describedby="llm-builtin-preset-hint">
 <option value="" {{selected .BuiltinPreset ""}}>{{.L.T "form.builtin_preset_unset"}}</option>
 {{range .BuiltinPresets}}<option value="{{.Key}}" {{selected $.BuiltinPreset .Key}}>{{.Label}} ({{.Key}})</option>{{end}}
 <option value="__other__" {{selected .BuiltinPreset "__other__"}}>{{.L.T "form.builtin_preset_other"}}</option>
-</select>
-<p class="hint">{{.L.T "form.builtin_preset_hint"}} <a href="{{.BuiltinProviderDocsURL}}" target="_blank" rel="noopener">{{.L.T "form.builtin_preset_docs"}}</a></p>
-<label>{{.L.T "form.provider_key"}}</label><input name="provider_key" value="{{.Provider.ProviderKey}}">
-<p class="hint">{{.L.T "form.provider_key_builtin_hint"}}</p>
-<label>{{.L.T "form.kind"}}</label>
-<select name="kind">
+</select><svg class="dads-select__chevron" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 17L3 8L4 7L12 15L20 7L21 8L12 17Z" fill="currentcolor"/></svg></span></span></div>
+</div>
+<p id="llm-builtin-preset-hint" class="dads-form-control-label__support-text">{{.L.T "form.builtin_preset_hint"}} <a href="{{.BuiltinProviderDocsURL}}" target="_blank" rel="noopener">{{.L.T "form.builtin_preset_docs"}}</a></p>
+<div class="dads-form-control-label" data-size="md">
+<label class="dads-form-control-label__label" for="llm-provider-key">{{.L.T "form.provider_key"}} <span class="dads-form-control-label__requirement" data-required="false">{{.L.T "common.optional"}}</span></label>
+<div class="dads-form-control-label__field"><span class="rm-w-m dads-input-text"><input class="dads-input-text__input" data-size="md" id="llm-provider-key" name="provider_key" value="{{.Provider.ProviderKey}}" aria-describedby="llm-provider-key-hint"></span></div>
+</div>
+<p id="llm-provider-key-hint" class="dads-form-control-label__support-text">{{.L.T "form.provider_key_builtin_hint"}}</p>
+<div class="dads-form-control-label" data-size="md">
+<label class="dads-form-control-label__label" for="llm-provider-kind">{{.L.T "form.kind"}} <span class="dads-form-control-label__requirement" data-required="true">{{.L.T "common.required"}}</span></label>
+<div class="dads-form-control-label__field"><span class="rm-w-m dads-select"><span class="dads-select__control"><select class="dads-select__select" data-size="md" id="llm-provider-kind" name="kind" required aria-required="true">
 <option value="builtin" {{selected .Provider.Kind "builtin"}}>{{.L.T "llm.kind_builtin"}}</option>
 <option value="custom" {{selected .Provider.Kind "custom"}}>{{.L.T "llm.kind_custom"}}</option>
-</select>
-<label>{{.L.T "form.api_base_url"}}</label><input name="api_base_url" value="{{.Provider.APIBaseURL}}" placeholder="https://...">
-<label>{{.L.T "form.protocol"}}</label>
-<select name="protocol">
+</select><svg class="dads-select__chevron" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 17L3 8L4 7L12 15L20 7L21 8L12 17Z" fill="currentcolor"/></svg></span></span></div>
+</div>
+<div class="dads-form-control-label" data-size="md" id="llm-api-base-url-wrap">
+<label class="dads-form-control-label__label" for="llm-api-base-url">{{.L.T "form.api_base_url"}} <span class="dads-form-control-label__requirement" id="llm-api-base-url-req" data-required="{{reqData .APIBaseURLRequired}}">{{reqText .APIBaseURLRequired}}</span></label>
+<p class="dads-form-control-label__support-text" id="llm-api-base-url-hint">{{.L.T "form.api_base_url_support"}}</p>
+<div class="dads-form-control-label__field"><span class="dads-input-text"><input id="llm-api-base-url" class="dads-input-text__input" name="api_base_url" type="url" data-size="md" value="{{.Provider.APIBaseURL}}" placeholder="https://..." aria-describedby="llm-api-base-url-hint"{{if .APIBaseURLRequired}} required aria-required="true"{{end}}></span></div>
+</div>
+<div class="dads-form-control-label" data-size="md">
+<label class="dads-form-control-label__label" for="llm-protocol">{{.L.T "form.protocol"}} <span class="dads-form-control-label__requirement" data-required="false">{{.L.T "common.optional"}}</span></label>
+<div class="dads-form-control-label__field"><span class="rm-w-m dads-select"><span class="dads-select__control"><select class="dads-select__select" data-size="md" id="llm-protocol" name="protocol" aria-describedby="llm-protocol-hint">
 <option value="" {{selected .Provider.Protocol ""}}>{{.L.T "form.protocol_unset"}}</option>
 <option value="openai" {{selected .Provider.Protocol "openai"}}>openai</option>
 <option value="anthropic" {{selected .Provider.Protocol "anthropic"}}>anthropic</option>
 <option value="openai-responses" {{selected .Provider.Protocol "openai-responses"}}>openai-responses</option>
-</select>
-<p class="hint">{{.L.T "form.protocol_hint"}}</p>
-<label>{{.L.T "form.extra_headers"}}</label>
-<textarea name="extra_headers" rows="4" placeholder="x-opencode-session={ocr_session_key}">{{.ExtraHeadersText}}</textarea>
-<p class="hint">{{.L.T "form.extra_headers_hint"}}</p>
-<label>{{.L.T "form.api_key"}} {{.KeyHint}}</label><input name="api_key" type="password" autocomplete="new-password">
-{{if .ShowClearKey}}<label class="confirm-checkbox"><input type="checkbox" name="clear_api_key"> <span>{{.L.T "form.clear_api_key"}}</span></label>{{end}}
+</select><svg class="dads-select__chevron" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 17L3 8L4 7L12 15L20 7L21 8L12 17Z" fill="currentcolor"/></svg></span></span></div>
+</div>
+<p id="llm-protocol-hint" class="dads-form-control-label__support-text">{{.L.T "form.protocol_hint"}}</p>
+<div class="dads-form-control-label" data-size="md">
+<label class="dads-form-control-label__label" for="llm-extra-headers">{{.L.T "form.extra_headers"}} <span class="dads-form-control-label__requirement" data-required="false">{{.L.T "common.optional"}}</span></label>
+<p id="llm-extra-headers-hint" class="dads-form-control-label__support-text">{{.L.T "form.extra_headers_hint"}}</p>
+<div class="dads-form-control-label__field"><span class="dads-textarea"><textarea class="dads-textarea__textarea" data-size="md" id="llm-extra-headers" name="extra_headers" rows="4" placeholder="x-opencode-session={ocr_session_key}" aria-describedby="llm-extra-headers-hint">{{.ExtraHeadersText}}</textarea></span></div>
+</div>
+<div class="dads-form-control-label" data-size="md">
+<label class="dads-form-control-label__label" for="llm-api-key">{{.L.T "form.api_key"}} <span class="dads-form-control-label__requirement" data-required="{{reqData .APIKeyRequired}}">{{reqText .APIKeyRequired}}</span></label>
+<div class="dads-form-control-label__field"><span class="dads-input-text"><input id="llm-api-key" class="dads-input-text__input" name="api_key" type="password" data-size="md" autocomplete="new-password"{{if .APIKeyRequired}} required aria-required="true"{{end}}></span></div>
+</div>
+{{if .ShowClearKey}}<label class="confirm-checkbox" for="llm-clear-api-key"><input id="llm-clear-api-key" type="checkbox" name="clear_api_key"> <span>{{.L.T "form.clear_api_key"}}</span></label>{{end}}
 {{if .UseTempModel}}
-<label>{{.L.T "form.temp_model_name"}}</label><input name="temp_model_name" value="{{.TempModelName}}" placeholder="claude-sonnet-4-6">
-<p class="hint">{{.L.T "form.temp_model_name_hint"}}</p>
+<div class="dads-form-control-label" data-size="md">
+<label class="dads-form-control-label__label" for="llm-temp-model">{{.L.T "form.temp_model_name"}} <span class="dads-form-control-label__requirement" data-required="false">{{.L.T "common.optional"}}</span></label>
+<div class="dads-form-control-label__field"><span class="rm-w-m dads-input-text"><input class="dads-input-text__input" data-size="md" id="llm-temp-model" name="temp_model_name" value="{{.TempModelName}}" placeholder="claude-sonnet-4-6" aria-describedby="llm-temp-model-hint"></span></div>
+</div>
+<p id="llm-temp-model-hint" class="dads-form-control-label__support-text">{{.L.T "form.temp_model_name_hint"}}</p>
 {{else}}
-<label>{{.L.T "form.test_model"}}</label>
-<select name="test_model_id">
+<div class="dads-form-control-label" data-size="md">
+<label class="dads-form-control-label__label" for="llm-test-model">{{.L.T "form.test_model"}} <span class="dads-form-control-label__requirement" data-required="false">{{.L.T "common.optional"}}</span></label>
+<div class="dads-form-control-label__field"><span class="rm-w-m dads-select"><span class="dads-select__control"><select class="dads-select__select" data-size="md" id="llm-test-model" name="test_model_id">
 {{range .EnabledModels}}
 <option value="{{.ID}}" {{selectedInt .ID $.SelectedModelID}}>{{.ModelName}}</option>
 {{end}}
-</select>
+</select><svg class="dads-select__chevron" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 17L3 8L4 7L12 15L20 7L21 8L12 17Z" fill="currentcolor"/></svg></span></span></div>
+</div>
 {{end}}
-<p class="btn-row">
-<button type="submit" class="btn">{{.L.T "btn.save"}}</button>
-<button type="submit" class="btn accent" formaction="{{.TestAction}}">{{.L.T "btn.llm_connection_test"}}</button>
-<a class="btn secondary" href="/llm-providers">{{.L.T "btn.cancel"}}</a>
+<p class="rm-actions">
+<button type="submit" class="dads-button" data-type="solid-fill" data-size="md">{{.L.T "btn.save"}}</button>
+<button type="submit" class="dads-button" data-type="outline" data-size="md" formaction="{{.TestAction}}">{{.L.T "btn.llm_connection_test"}}</button>
+<a class="dads-button" data-type="outline" data-size="md" href="/llm-providers">{{.L.T "btn.cancel"}}</a>
 </p>
+<script>
+(function(){
+var form=document.getElementById("llm-provider-form");
+var kind=document.getElementById("llm-provider-kind");
+var req=document.getElementById("llm-api-base-url-req");
+var inp=document.getElementById("llm-api-base-url");
+if(!form||!kind||!req||!inp)return;
+function sync(){
+var custom=kind.value==="custom";
+req.dataset.required=custom?"true":"false";
+req.textContent=custom?form.dataset.txtRequired:form.dataset.txtOptional;
+if(custom){inp.setAttribute("required","");inp.setAttribute("aria-required","true");}
+else{inp.removeAttribute("required");inp.removeAttribute("aria-required");}
+}
+kind.addEventListener("change",sync);
+})();
+</script>
 </form>
 {{if .Provider.ID}}
 <hr style="margin:1.5rem 0;border:none;border-top:1px solid #e5e7eb">
 <h2>{{.L.T "llm.models"}}</h2>
-<div class="inline-action" style="margin-bottom:0.75rem">
-<button type="submit" class="btn" form="llm-provider-form" formaction="{{.ResyncAction}}">{{.L.T "btn.resync_models"}}</button>
+<div class="rm-inline-action" style="margin-bottom:0.75rem">
+<button type="submit" class="dads-button" data-type="outline" data-size="md" form="llm-provider-form" formaction="{{.ResyncAction}}">{{.L.T "btn.resync_models"}}</button>
 </div>
-{{if .SyncMsg}}{{if .SyncOK}}<div class="flash">{{.SyncMsg}}</div>{{else}}<div class="flash error">{{.SyncMsg}}</div>{{end}}{{end}}
+{{if .SyncMsg}}{{if .SyncOK}}<div class="rm-flash">{{.SyncMsg}}</div>{{else}}<div class="rm-flash rm-flash-error">{{.SyncMsg}}</div>{{end}}{{end}}
 <form method="post" action="/llm-providers/{{.Provider.ID}}/models/bulk-update">
 <h3>{{.L.T "llm.api_models"}}</h3>
-{{if .SyncSkipped}}<p class="hint">{{.L.T "llm.sync_unavailable_hint"}}</p>
+{{if .SyncSkipped}}<p class="dads-form-control-label__support-text">{{.L.T "llm.sync_unavailable_hint"}}</p>
 {{else if .APIModels}}
-<p class="hint"><a href="#" id="api-models-select-all">{{.L.T "btn.select_all"}}</a> · <a href="#" id="api-models-select-none">{{.L.T "btn.select_none"}}</a></p>
+<p class="dads-form-control-label__support-text"><a href="#" id="api-models-select-all">{{.L.T "btn.select_all"}}</a> · <a href="#" id="api-models-select-none">{{.L.T "btn.select_none"}}</a></p>
 <div style="max-height:24rem;overflow:auto;border:1px solid #e5e7eb;border-radius:0.375rem;padding:0.5rem">
 <table style="width:100%"><thead><tr><th>{{.L.T "table.enabled"}}</th><th>{{.L.T "form.model_name"}}</th></tr></thead>
 <tbody id="api-models-tbody">{{range .APIModels}}<tr>
-<td><input type="checkbox" class="api-model-enabled" name="enabled_{{.ID}}" {{checked .Enabled}}></td>
+<td><label class="dads-u-visually-hidden" for="api-model-enabled-{{.ID}}">{{.ModelName}}</label><input id="api-model-enabled-{{.ID}}" type="checkbox" class="api-model-enabled" name="enabled_{{.ID}}" {{checked .Enabled}}></td>
 <td><code>{{.ModelName}}</code>{{if .IsNew}} <span class="badge">New!!</span>{{end}}<input type="hidden" name="model_id" value="{{.ID}}"></td>
 </tr>{{end}}</tbody></table>
 </div>
-{{else}}<p class="hint">{{.L.T "llm.api_models_none"}}</p>{{end}}
+{{else}}<p class="dads-form-control-label__support-text">{{.L.T "llm.api_models_none"}}</p>{{end}}
 <h3 style="margin-top:1.5rem">{{.L.T "llm.manual_models"}}</h3>
 {{if .ManualModels}}
-<table><thead><tr><th>{{.L.T "table.enabled"}}</th><th>{{.L.T "form.model_name"}}</th><th>{{.L.T "btn.delete"}}</th></tr></thead>
+<div class="rm-table-scroll"><table><thead><tr><th>{{.L.T "table.enabled"}}</th><th>{{.L.T "form.model_name"}}</th><th>{{.L.T "btn.delete"}}</th></tr></thead>
 <tbody>{{range .ManualModels}}<tr>
-<td><label class="settings-toggle settings-toggle-inline"><input class="settings-toggle-input" type="checkbox" name="enabled_{{.ID}}" {{checked .Enabled}}></label></td>
-<td><input name="model_name_{{.ID}}" value="{{.ModelName}}" required><input type="hidden" name="model_id" value="{{.ID}}"></td>
-<td><input type="checkbox" name="delete_model_id" value="{{.ID}}"></td>
-</tr>{{end}}</tbody></table>
-{{else}}<p class="hint">{{.L.T "llm.manual_models_none"}}</p>{{end}}
+<td><label class="settings-toggle settings-toggle-inline" for="manual-model-enabled-{{.ID}}"><input id="manual-model-enabled-{{.ID}}" class="settings-toggle-input" type="checkbox" name="enabled_{{.ID}}" {{checked .Enabled}}></label></td>
+<td><label class="dads-u-visually-hidden" for="manual-model-name-{{.ID}}">{{$.L.T "form.model_name"}}</label><span class="dads-input-text rm-w-m"><input id="manual-model-name-{{.ID}}" class="dads-input-text__input" name="model_name_{{.ID}}" value="{{.ModelName}}" data-size="md" required aria-required="true"></span><input type="hidden" name="model_id" value="{{.ID}}"></td>
+<td><label class="dads-u-visually-hidden" for="manual-model-delete-{{.ID}}">{{$.L.T "btn.delete"}}</label><input id="manual-model-delete-{{.ID}}" type="checkbox" name="delete_model_id" value="{{.ID}}"></td>
+</tr>{{end}}</tbody></table></div>
+{{else}}<p class="dads-form-control-label__support-text">{{.L.T "llm.manual_models_none"}}</p>{{end}}
 {{if or .APIModels .ManualModels}}
-<p class="btn-row">
-<button type="submit" class="btn">{{.L.T "btn.save_models"}}</button>
-<button type="submit" class="btn danger" formaction="/llm-providers/{{.Provider.ID}}/models/bulk-delete" formnovalidate>{{.L.T "btn.delete_selected_models"}}</button>
+<p class="rm-actions">
+<button type="submit" class="dads-button" data-type="solid-fill" data-size="md">{{.L.T "btn.save_models"}}</button>
+<button type="submit" class="dads-button rm-button-danger" data-type="outline" data-size="md" formaction="/llm-providers/{{.Provider.ID}}/models/bulk-delete" formnovalidate>{{.L.T "btn.delete_selected_models"}}</button>
 </p>
 {{end}}
 </form>
@@ -367,15 +363,17 @@ none.addEventListener("click",function(e){e.preventDefault();boxes().forEach(fun
 })();
 </script>
 <form method="post" action="/llm-providers/{{.Provider.ID}}/models" style="margin-top:1rem">
-<label>{{.L.T "llm.manual_add"}}</label>
-<div class="inline-action">
-<input name="model_name" placeholder="claude-sonnet-4-6">
-<button type="submit" class="btn">{{.L.T "btn.add"}}</button>
+<div class="dads-form-control-label" data-size="md">
+<label class="dads-form-control-label__label" for="llm-manual-model-name">{{.L.T "llm.manual_add"}} <span class="dads-form-control-label__requirement" data-required="false">{{.L.T "common.optional"}}</span></label>
+<p id="llm-manual-add-hint" class="dads-form-control-label__support-text">{{.L.T "llm.manual_add_hint"}}</p>
+<div class="dads-form-control-label__field rm-inline-action">
+<span class="rm-w-m dads-input-text"><input id="llm-manual-model-name" class="dads-input-text__input" name="model_name" type="text" data-size="md" placeholder="claude-sonnet-4-6" aria-describedby="llm-manual-add-hint"></span>
+<button type="submit" class="dads-button" data-type="outline" data-size="md">{{.L.T "btn.add"}}</button>
 </div>
-<p class="hint">{{.L.T "llm.manual_add_hint"}}</p>
+</div>
 </form>
 <form method="post" action="/llm-providers/{{.Provider.ID}}/delete" style="margin-top:2rem" onsubmit="return confirm(this.dataset.confirm)" data-confirm="{{.L.T "llm.delete_confirm"}}">
-<button type="submit" class="btn secondary">{{.L.T "btn.delete_provider"}}</button>
+<button type="submit" class="dads-button" data-type="outline" data-size="md">{{.L.T "btn.delete_provider"}}</button>
 </form>
 {{end}}
 </div>
@@ -385,16 +383,16 @@ none.addEventListener("click",function(e){e.preventDefault();boxes().forEach(fun
 {{define "repos"}}
 {{template "head" .}}
 {{template "flash" .}}
-<div class="card">
+<div class="rm-card">
 <h1>{{.L.T "page.repos"}}</h1>
-<p><a class="btn" href="/repos/new">{{.L.T "btn.add_repo"}}</a></p>
+<p><a class="dads-button" data-type="solid-fill" data-size="md" href="/repos/new">{{.L.T "btn.add_repo"}}</a></p>
 {{if not .Repos}}<p>{{.L.T "repos.none"}}</p>{{else}}
-<table><thead><tr><th>{{.L.T "table.host"}}</th><th>{{.L.T "table.repo"}}</th><th>{{.L.T "table.label"}}</th><th>{{.L.T "table.enabled"}}</th><th></th></tr></thead>
+<div class="rm-table-scroll"><table><thead><tr><th>{{.L.T "table.host"}}</th><th>{{.L.T "table.repo"}}</th><th>{{.L.T "table.label"}}</th><th>{{.L.T "table.enabled"}}</th><th></th></tr></thead>
 <tbody>{{range .Repos}}<tr>
 <td>{{.HostName}}</td><td>{{.Owner}}/{{.Name}}</td><td>{{.TriggerLabel}}</td>
 <td>{{if .Enabled}}{{$.L.T "yes"}}{{else}}{{$.L.T "no"}}{{end}}</td>
 <td><a href="/repos/{{.ID}}/edit">{{$.L.T "link.edit"}}</a> · <a href="/repos/{{.ID}}/runs">{{$.L.T "link.runs"}}</a></td>
-</tr>{{end}}</tbody></table>
+</tr>{{end}}</tbody></table></div>
 {{end}}
 </div>
 {{template "foot" .}}
@@ -402,51 +400,86 @@ none.addEventListener("click",function(e){e.preventDefault();boxes().forEach(fun
 
 {{define "repo_form"}}
 {{template "head" .}}
-<div class="card">
+<div class="rm-card">
 <h1>{{.FormTitle}}</h1>
-{{if .ErrMsg}}<div class="flash error">{{.ErrMsg}}</div>{{end}}
+{{if .ErrMsg}}<div class="rm-flash rm-flash-error">{{.ErrMsg}}</div>{{end}}
 <form method="post" action="{{.Action}}">
-<label>{{.L.T "form.git_host"}}</label>
-<select name="git_host_id">{{range .Hosts}}<option value="{{.ID}}" {{selectedInt $.Repo.GitHostID .ID}}>{{.Name}}</option>{{end}}</select>
-<label>{{.L.T "form.repo_url"}}</label><input name="repo_url" value="{{.RepoURL}}" required placeholder="{{.L.T "form.repo_url_placeholder"}}">
-<p class="hint">{{.L.T "form.repo_url_hint"}}</p>
-<label>{{.L.T "form.default_branch"}}</label><input name="default_branch" value="{{defaultStr .Repo.DefaultBranch "main"}}" required>
-<label>{{.L.T "form.trigger_label"}}</label><input name="trigger_label" value="{{.Repo.TriggerLabel}}" required>
-<label>{{.L.T "form.poll_interval"}}</label><input name="poll_interval_seconds" value="{{.PollInterval}}" type="number" min="0">
-<label>{{.L.T "form.comment_mode"}}</label>
-<select name="comment_mode">
+<div class="dads-form-control-label" data-size="md">
+<label class="dads-form-control-label__label" for="repo-git-host">{{.L.T "form.git_host"}} <span class="dads-form-control-label__requirement" data-required="true">{{.L.T "common.required"}}</span></label>
+<div class="dads-form-control-label__field"><span class="rm-w-m dads-select"><span class="dads-select__control"><select class="dads-select__select" data-size="md" id="repo-git-host" name="git_host_id" required aria-required="true">{{range .Hosts}}<option value="{{.ID}}" {{selectedInt $.Repo.GitHostID .ID}}>{{.Name}}</option>{{end}}</select><svg class="dads-select__chevron" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 17L3 8L4 7L12 15L20 7L21 8L12 17Z" fill="currentcolor"/></svg></span></span></div>
+</div>
+<div class="dads-form-control-label" data-size="md">
+<label class="dads-form-control-label__label" for="repo-url">{{.L.T "form.repo_url"}} <span class="dads-form-control-label__requirement" data-required="true">{{.L.T "common.required"}}</span></label>
+<p id="repo-url-hint" class="dads-form-control-label__support-text">{{.L.T "form.repo_url_hint"}}</p>
+<div class="dads-form-control-label__field"><span class="dads-input-text"><input class="dads-input-text__input" data-size="md" id="repo-url" name="repo_url" value="{{.RepoURL}}" required aria-required="true" placeholder="{{.L.T "form.repo_url_placeholder"}}" aria-describedby="repo-url-hint"></span></div>
+</div>
+<div class="dads-form-control-label" data-size="md">
+<label class="dads-form-control-label__label" for="repo-default-branch">{{.L.T "form.default_branch"}} <span class="dads-form-control-label__requirement" data-required="true">{{.L.T "common.required"}}</span></label>
+<div class="dads-form-control-label__field"><span class="rm-w-m dads-input-text"><input class="dads-input-text__input" data-size="md" id="repo-default-branch" name="default_branch" value="{{defaultStr .Repo.DefaultBranch "main"}}" required aria-required="true"></span></div>
+</div>
+<div class="dads-form-control-label" data-size="md">
+<label class="dads-form-control-label__label" for="repo-trigger-label">{{.L.T "form.trigger_label"}} <span class="dads-form-control-label__requirement" data-required="true">{{.L.T "common.required"}}</span></label>
+<div class="dads-form-control-label__field"><span class="rm-w-m dads-input-text"><input class="dads-input-text__input" data-size="md" id="repo-trigger-label" name="trigger_label" value="{{.Repo.TriggerLabel}}" required aria-required="true"></span></div>
+</div>
+<div class="dads-form-control-label" data-size="md">
+<label class="dads-form-control-label__label" for="repo-poll-interval">{{.L.T "form.poll_interval"}} <span class="dads-form-control-label__requirement" data-required="false">{{.L.T "common.optional"}}</span></label>
+<div class="dads-form-control-label__field"><span class="rm-w-s dads-input-text"><input class="dads-input-text__input" data-size="md" id="repo-poll-interval" name="poll_interval_seconds" value="{{.PollInterval}}" type="number" min="0"></span></div>
+</div>
+<div class="dads-form-control-label" data-size="md">
+<label class="dads-form-control-label__label" for="repo-comment-mode">{{.L.T "form.comment_mode"}} <span class="dads-form-control-label__requirement" data-required="true">{{.L.T "common.required"}}</span></label>
+<div class="dads-form-control-label__field"><span class="rm-w-m dads-select"><span class="dads-select__control"><select class="dads-select__select" data-size="md" id="repo-comment-mode" name="comment_mode" required aria-required="true">
 <option value="inline" {{selected .Repo.CommentMode "inline"}}>{{.L.T "form.comment_inline"}}</option>
 <option value="comment" {{selected .Repo.CommentMode "comment"}}>{{.L.T "form.comment_single"}}</option>
-</select>
-<label class="settings-toggle"><span>{{.L.T "form.remove_label"}}</span><input class="settings-toggle-input" type="checkbox" name="remove_label_after_review" {{checked .Repo.RemoveLabelAfterReview}}></label>
-<label class="settings-toggle"><span>{{.L.T "form.approve_zero_findings"}}</span><input class="settings-toggle-input" type="checkbox" name="approve_on_zero_findings" {{checked .Repo.ApproveOnZeroFindings}}></label>
-<p class="hint">{{.L.T "form.approve_zero_findings_hint"}}</p>
-<label class="settings-toggle"><span>{{.L.T "form.enabled"}}</span><input class="settings-toggle-input" type="checkbox" name="enabled" {{checked .Repo.Enabled}}></label>
-<label>{{.L.T "form.review_language"}}</label>
-<select name="review_language">
+</select><svg class="dads-select__chevron" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 17L3 8L4 7L12 15L20 7L21 8L12 17Z" fill="currentcolor"/></svg></span></span></div>
+</div>
+<label class="settings-toggle" for="repo-remove-label"><span>{{.L.T "form.remove_label"}}</span><input id="repo-remove-label" class="settings-toggle-input" type="checkbox" name="remove_label_after_review" {{checked .Repo.RemoveLabelAfterReview}}></label>
+<label class="settings-toggle" for="repo-approve-zero"><span>{{.L.T "form.approve_zero_findings"}}</span><input id="repo-approve-zero" class="settings-toggle-input" type="checkbox" name="approve_on_zero_findings" {{checked .Repo.ApproveOnZeroFindings}}></label>
+<p id="repo-approve-zero-hint" class="dads-form-control-label__support-text">{{.L.T "form.approve_zero_findings_hint"}}</p>
+<label class="settings-toggle" for="repo-enabled"><span>{{.L.T "form.enabled"}}</span><input id="repo-enabled" class="settings-toggle-input" type="checkbox" name="enabled" {{checked .Repo.Enabled}}></label>
+<div class="dads-form-control-label" data-size="md">
+<label class="dads-form-control-label__label" for="repo-review-language">{{.L.T "form.review_language"}} <span class="dads-form-control-label__requirement" data-required="false">{{.L.T "common.optional"}}</span></label>
+<div class="dads-form-control-label__field"><span class="rm-w-m dads-select"><span class="dads-select__control"><select class="dads-select__select" data-size="md" id="repo-review-language" name="review_language">
 <option value="" {{selected .Repo.ReviewLanguage ""}}>{{.L.T "form.review_lang_global"}}</option>
 <option value="Japanese" {{selected .Repo.ReviewLanguage "Japanese"}}>{{.L.T "settings.review_japanese"}}</option>
 <option value="English" {{selected .Repo.ReviewLanguage "English"}}>{{.L.T "settings.review_english"}}</option>
 <option value="Chinese" {{selected .Repo.ReviewLanguage "Chinese"}}>{{.L.T "settings.review_chinese"}}</option>
-</select>
-<label>{{.L.T "form.llm_rotation"}}</label>
+</select><svg class="dads-select__chevron" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 17L3 8L4 7L12 15L20 7L21 8L12 17Z" fill="currentcolor"/></svg></span></span></div>
+</div>
+<div class="dads-form-control-label" data-size="md">
+<label class="dads-form-control-label__label" id="llm-rotation-label-llm_pairs" for="llm-rotation-llm_pairs-0">{{.L.T "form.llm_rotation"}} <span class="dads-form-control-label__requirement" data-required="false">{{.L.T "common.optional"}}</span></label>
+<p id="repo-llm-rotation-hint" class="dads-form-control-label__support-text">{{.L.T "form.llm_rotation_hint"}}</p>
+<div class="dads-form-control-label__field">
 {{template "llm_rotation_widget" .LLMRotation}}
-<p class="hint">{{.L.T "form.llm_rotation_hint"}}</p>
-<label>{{.L.T "form.ocr_rule"}}</label><textarea name="ocr_rule" rows="4">{{.Repo.OCRRule}}</textarea>
-<label>{{.L.T "form.ocr_requirement"}}</label><textarea name="ocr_requirement" rows="3" placeholder="{{.L.T "form.ocr_requirement_placeholder"}}">{{.Repo.OCRRequirement}}</textarea>
-<label>{{.L.T "form.ocr_background_file"}}</label><input name="ocr_background_file" value="{{.Repo.OCRBackgroundFile}}" placeholder="{{.L.T "form.ocr_background_file_placeholder"}}">
-<p class="hint">{{.L.T "form.ocr_background_file_hint"}}</p>
-<label>{{.L.T "form.repo_pat"}}</label><input name="repo_pat" type="password" autocomplete="new-password">
-{{if .ShowClearPAT}}<label class="confirm-checkbox"><input type="checkbox" name="clear_pat"> <span>{{.L.T "form.clear_repo_pat"}}</span></label>{{end}}
-<p class="btn-row"><button type="submit" class="btn">{{.L.T "btn.save"}}</button> <a class="btn secondary" href="/repos">{{.L.T "btn.cancel"}}</a></p>
+</div>
+</div>
+<div class="dads-form-control-label" data-size="md">
+<label class="dads-form-control-label__label" for="repo-ocr-rule">{{.L.T "form.ocr_rule"}} <span class="dads-form-control-label__requirement" data-required="false">{{.L.T "common.optional"}}</span></label>
+<div class="dads-form-control-label__field"><span class="dads-textarea"><textarea class="dads-textarea__textarea" data-size="md" id="repo-ocr-rule" name="ocr_rule" rows="4">{{.Repo.OCRRule}}</textarea></span></div>
+</div>
+<div class="dads-form-control-label" data-size="md">
+<label class="dads-form-control-label__label" for="repo-ocr-requirement">{{.L.T "form.ocr_requirement"}} <span class="dads-form-control-label__requirement" data-required="false">{{.L.T "common.optional"}}</span></label>
+<div class="dads-form-control-label__field"><span class="dads-textarea"><textarea class="dads-textarea__textarea" data-size="md" id="repo-ocr-requirement" name="ocr_requirement" rows="3" placeholder="{{.L.T "form.ocr_requirement_placeholder"}}" aria-describedby="repo-ocr-requirement-ph">{{.Repo.OCRRequirement}}</textarea></span></div>
+</div>
+<span id="repo-ocr-requirement-ph" class="dads-u-visually-hidden">{{.L.T "form.ocr_requirement_placeholder"}}</span>
+<div class="dads-form-control-label" data-size="md">
+<label class="dads-form-control-label__label" for="repo-ocr-background">{{.L.T "form.ocr_background_file"}} <span class="dads-form-control-label__requirement" data-required="false">{{.L.T "common.optional"}}</span></label>
+<p id="repo-ocr-background-hint" class="dads-form-control-label__support-text">{{.L.T "form.ocr_background_file_hint"}}</p>
+<div class="dads-form-control-label__field"><span class="dads-input-text"><input class="dads-input-text__input" data-size="md" id="repo-ocr-background" name="ocr_background_file" value="{{.Repo.OCRBackgroundFile}}" placeholder="{{.L.T "form.ocr_background_file_placeholder"}}" aria-describedby="repo-ocr-background-hint"></span></div>
+</div>
+<div class="dads-form-control-label" data-size="md">
+<label class="dads-form-control-label__label" for="repo-pat">{{.L.T "form.repo_pat"}} <span class="dads-form-control-label__requirement" data-required="false">{{.L.T "common.optional"}}</span></label>
+<div class="dads-form-control-label__field"><span class="dads-input-text"><input class="dads-input-text__input" data-size="md" id="repo-pat" name="repo_pat" type="password" autocomplete="new-password"></span></div>
+</div>
+{{if .ShowClearPAT}}<label class="confirm-checkbox" for="repo-clear-pat"><input id="repo-clear-pat" type="checkbox" name="clear_pat"> <span>{{.L.T "form.clear_repo_pat"}}</span></label>{{end}}
+<p class="rm-actions"><button type="submit" class="dads-button" data-type="solid-fill" data-size="md">{{.L.T "btn.save"}}</button> <a class="dads-button" data-type="outline" data-size="md" href="/repos">{{.L.T "btn.cancel"}}</a></p>
 </form>
 {{if .ShowDeleteZone}}
-<div class="card danger-zone">
+<div class="card rm-danger-zone">
 <h2>{{.L.T "repo.danger_zone"}}</h2>
 <p>{{.L.T "repo.delete_scope_remote"}}</p>
-<div class="danger-zone-actions">
-<button type="button" class="btn danger-outline" id="repo-delete-open" {{if .DeleteBlocked}}disabled aria-disabled="true"{{end}}>{{.L.T "btn.delete_registration"}}</button>
-{{if .DeleteBlocked}}<span class="danger-zone-hint" role="status">{{.DeleteBlockReason}}</span>{{end}}
+<div class="rm-danger-zone-actions">
+<button type="button" class="dads-button rm-button-danger" data-type="outline" data-size="md" id="repo-delete-open" {{if .DeleteBlocked}}disabled aria-disabled="true"{{end}}>{{.L.T "btn.delete_registration"}}</button>
+{{if .DeleteBlocked}}<span class="rm-danger-zone-hint" role="status">{{.DeleteBlockReason}}</span>{{end}}
 </div>
 <dialog class="repo-delete-dialog" id="repo-delete-dialog" aria-labelledby="repo-delete-title">
 <h2 id="repo-delete-title">{{.L.T "repo.delete_dialog_title"}}</h2>
@@ -459,13 +492,13 @@ none.addEventListener("click",function(e){e.preventDefault();boxes().forEach(fun
 <li>{{.L.T "repo.delete_item_worktree"}}</li>
 </ul>
 <p class="repo-delete-irreversible">{{.L.T "repo.delete_irreversible"}}</p>
-{{if .DeleteDialogErr}}<div class="flash error" role="alert">{{.DeleteDialogErr}}</div>{{end}}
+{{if .DeleteDialogErr}}<div class="rm-flash rm-flash-error" role="alert">{{.DeleteDialogErr}}</div>{{end}}
 <form method="post" action="/repos/{{.Repo.ID}}/delete" id="repo-delete-form">
 <label for="confirm_name" id="confirm_name_label" class="confirm-delete-label">{{.L.T "repo.delete_confirm_before"}}<strong>{{.RepoConfirmName}}</strong>{{.L.T "repo.delete_confirm_after"}}</label>
 <input id="confirm_name" name="confirm_name" autocomplete="off" spellcheck="false" data-expected="{{.RepoConfirmName}}" aria-labelledby="confirm_name_label">
-<p class="btn-row">
-<button type="button" class="btn secondary" id="repo-delete-cancel" autofocus>{{.L.T "btn.cancel"}}</button>
-<button type="submit" class="btn danger" id="repo-delete-submit" disabled>{{.L.T "btn.delete_registration"}}</button>
+<p class="rm-actions">
+<button type="button" class="dads-button" data-type="outline" data-size="md" id="repo-delete-cancel" autofocus>{{.L.T "btn.cancel"}}</button>
+<button type="submit" class="dads-button rm-button-danger" data-type="outline" data-size="md" id="repo-delete-submit" disabled>{{.L.T "btn.delete_registration"}}</button>
 </p>
 </form>
 </dialog>
@@ -500,38 +533,40 @@ if(input){input.addEventListener("input",sync);}
 {{define "repo_runs"}}
 {{template "head" .}}
 {{template "flash" .}}
-<div class="card">
+<div class="rm-card">
 <h1>{{.Repo.Owner}}/{{.Repo.Name}} — {{.L.T "page.runs"}}</h1>
 <form method="post" action="/repos/{{.Repo.ID}}/review" style="margin-bottom:1rem">
-<label>{{.L.T "repo_runs.manual"}}</label>
-<div class="inline-action">
-<input name="pr_number" type="number" min="1" required>
-<button type="submit" class="btn accent">{{.L.T "btn.run"}}</button>
+<div class="dads-form-control-label" data-size="md">
+<label class="dads-form-control-label__label" for="repo-runs-pr-number">{{.L.T "repo_runs.manual"}} <span class="dads-form-control-label__requirement" data-required="true">{{.L.T "common.required"}}</span></label>
+<div class="dads-form-control-label__field rm-inline-action">
+<span class="rm-w-s dads-input-text"><input id="repo-runs-pr-number" class="dads-input-text__input" name="pr_number" type="number" data-size="md" min="1" required aria-required="true"></span>
+<button type="submit" class="dads-button" data-type="solid-fill" data-size="md">{{.L.T "btn.run"}}</button>
+</div>
 </div>
 </form>
-<table><thead><tr><th>{{.L.T "table.id"}}</th><th>{{.L.T "table.pr"}}</th><th>{{.L.T "table.status"}}</th><th>{{.L.T "table.llm"}}</th><th>{{.L.T "table.trigger"}}</th><th>{{.L.T "table.head"}}</th><th>{{.L.T "table.started"}}</th></tr></thead>
+<div class="rm-table-scroll"><table><thead><tr><th>{{.L.T "table.id"}}</th><th>{{.L.T "table.pr"}}</th><th>{{.L.T "table.status"}}</th><th>{{.L.T "table.llm"}}</th><th>{{.L.T "table.trigger"}}</th><th>{{.L.T "table.head"}}</th><th>{{.L.T "table.started"}}</th></tr></thead>
 <tbody>{{range .Runs}}<tr>
 <td><a href="/runs/{{.ID}}">{{.ID}}</a></td>
-<td>#{{.PRNumber}}</td><td><span class="badge {{.Status}}">{{.Status}}</span></td>
+<td>#{{.PRNumber}}</td><td>{{template "status_chip" .Status}}</td>
 <td>{{.LLMDisplay}}</td>
-<td>{{.TriggerKind}}</td><td><code>{{shortSHA .HeadSHA}}</code></td><td>{{formatTime .StartedAt}}</td>
-</tr>{{end}}</tbody></table>
+<td>{{triggerLabel .TriggerKind}}</td><td><code>{{shortSHA .HeadSHA}}</code></td><td>{{formatTimeList .StartedAt}}</td>
+</tr>{{end}}</tbody></table></div>
 </div>
 {{template "foot" .}}
 {{end}}
 
 {{define "runs"}}
 {{template "head" .}}
-<div class="card">
+<div class="rm-card">
 <h1>{{.L.T "page.runs"}}</h1>
-<table><thead><tr><th>{{.L.T "table.id"}}</th><th>{{.L.T "table.repo"}}</th><th>{{.L.T "table.pr"}}</th><th>{{.L.T "table.status"}}</th><th>{{.L.T "table.llm"}}</th><th>{{.L.T "table.trigger"}}</th><th>{{.L.T "table.started"}}</th></tr></thead>
+<div class="rm-table-scroll"><table><thead><tr><th>{{.L.T "table.id"}}</th><th>{{.L.T "table.repo"}}</th><th>{{.L.T "table.pr"}}</th><th>{{.L.T "table.status"}}</th><th>{{.L.T "table.llm"}}</th><th>{{.L.T "table.trigger"}}</th><th>{{.L.T "table.started"}}</th></tr></thead>
 <tbody>{{range .Runs}}<tr>
 <td><a href="/runs/{{.ID}}">{{.ID}}</a></td>
 <td>{{.RepoDisplay}}</td><td>#{{.PRNumber}}</td>
-<td><span class="badge {{.Status}}">{{.Status}}</span></td>
+<td>{{template "status_chip" .Status}}</td>
 <td>{{.LLMDisplay}}</td>
-<td>{{.TriggerKind}}</td><td>{{formatTime .StartedAt}}</td>
-</tr>{{end}}</tbody></table>
+<td>{{triggerLabel .TriggerKind}}</td><td>{{formatTimeList .StartedAt}}</td>
+</tr>{{end}}</tbody></table></div>
 </div>
 {{template "foot" .}}
 {{end}}
@@ -539,25 +574,33 @@ if(input){input.addEventListener("input",sync);}
 {{define "run_detail"}}
 {{template "head" .}}
 {{if eq .Run.Status "running"}}<script>setTimeout(function(){location.reload()},5000)</script>{{end}}
-<div class="card">
-<h1>Review Run #{{.Run.ID}}</h1>
-<p>{{.L.T "run_detail.repo"}}: {{.Run.RepoDisplay}} · PR #{{.Run.PRNumber}} · {{.L.T "table.status"}}: <span class="badge {{.Run.Status}}">{{.Run.Status}}</span></p>
-<p>{{.L.T "table.accepted"}}: {{formatTime .Run.CreatedAt}} · {{.L.T "table.started"}}: {{formatTime .Run.StartedAt}} · {{.L.T "table.finished"}}: {{formatTime .Run.FinishedAt}}</p>
-{{if .Run.LLMDisplay}}<p>{{.L.T "run_detail.llm"}}: {{.Run.LLMDisplay}}</p>{{end}}
-{{if .Run.ErrorMessage}}<div class="flash error">{{.Run.ErrorMessage}}</div>{{end}}
+<div class="rm-card">
+<h1>{{printf (.L.T "run_detail.title_fmt") .Run.ID}}</h1>
+<dl class="rm-facts">
+<div><dt>{{.L.T "run_detail.repo"}}</dt><dd>{{.Run.RepoDisplay}}</dd></div>
+<div><dt>{{.L.T "table.pr"}}</dt><dd>#{{.Run.PRNumber}}</dd></div>
+<div><dt>{{.L.T "table.status"}}</dt><dd>{{template "status_chip" .Run.Status}}</dd></div>
+<div><dt>{{.L.T "table.accepted"}}</dt><dd>{{formatTimeDetail .Run.CreatedAt}}</dd></div>
+<div><dt>{{.L.T "table.started"}}</dt><dd>{{formatTimeDetail .Run.StartedAt}}</dd></div>
+<div><dt>{{.L.T "table.finished"}}</dt><dd>{{formatTimeDetail .Run.FinishedAt}}</dd></div>
+<div><dt>{{.L.T "table.trigger"}}</dt><dd>{{triggerLabel .Run.TriggerKind}}</dd></div>
+<div><dt>{{.L.T "table.head"}}</dt><dd><code>{{shortSHA .Run.HeadSHA}}</code></dd></div>
+{{if .Run.LLMDisplay}}<div><dt>{{.L.T "run_detail.llm"}}</dt><dd>{{.Run.LLMDisplay}}</dd></div>{{end}}
+</dl>
+{{if .Run.ErrorMessage}}<div class="rm-flash rm-flash-error">{{.Run.ErrorMessage}}</div>{{end}}
 {{if eq .Run.Status "failed"}}
 <form method="post" action="/repos/{{.Run.RepoID}}/review">
 <input type="hidden" name="pr_number" value="{{.Run.PRNumber}}">
-<p class="btn-row"><button type="submit" class="btn accent">{{.L.T "btn.retry"}}</button></p>
+<p class="rm-actions"><button type="submit" class="dads-button" data-type="solid-fill" data-size="md">{{.L.T "btn.retry"}}</button></p>
 </form>
 {{end}}
 {{if .Run.CommentURL}}<p><a href="{{.Run.CommentURL}}">{{.L.T "run_detail.view_post"}}</a></p>{{end}}
 {{if .SummaryView.Visible}}
 <h2>{{.L.T "run_detail.ocr_summary"}}</h2>
-{{if .SummaryView.BudgetWarning}}<div class="flash error">{{.L.T "run_detail.summary.budget_exceeded"}}</div>{{end}}
-{{if .SummaryView.Rows}}<table><tbody>
+{{if .SummaryView.BudgetWarning}}<div class="rm-flash rm-flash-error">{{.L.T "run_detail.summary.budget_exceeded"}}</div>{{end}}
+{{if .SummaryView.Rows}}<div class="rm-table-scroll"><table><tbody>
 {{range .SummaryView.Rows}}<tr><th scope="row">{{.Label}}</th><td>{{.Value}}</td></tr>{{end}}
-</tbody></table>{{end}}
+</tbody></table></div>{{end}}
 {{end}}
 {{if .OCRJSON}}<h2>{{.L.T "run_detail.ocr_output"}}</h2><pre style="overflow:auto;background:#111827;color:#e5e7eb;padding:1rem;border-radius:6px">{{.OCRJSON}}</pre>{{end}}
 </div>
@@ -567,31 +610,51 @@ if(input){input.addEventListener("input",sync);}
 {{define "settings"}}
 {{template "head" .}}
 {{template "flash" .}}
-<div class="card">
+<div class="rm-card">
 <h1>{{.L.T "page.settings"}}</h1>
 <form method="post" action="/settings">
 <h2>{{.L.T "settings.language_section"}}</h2>
-<label>{{.L.T "settings.ui_language"}}</label>
-<select name="ui_language">
+<div class="dads-form-control-label" data-size="md">
+<label class="dads-form-control-label__label" for="settings-ui-language">{{.L.T "settings.ui_language"}} <span class="dads-form-control-label__requirement" data-required="true">{{.L.T "common.required"}}</span></label>
+<div class="dads-form-control-label__field"><span class="rm-w-m dads-select"><span class="dads-select__control"><select class="dads-select__select" data-size="md" id="settings-ui-language" name="ui_language" required aria-required="true">
 <option value="ja" {{selected .Settings.UILanguage "ja"}}>{{.L.T "settings.lang_ja"}}</option>
 <option value="en" {{selected .Settings.UILanguage "en"}}>{{.L.T "settings.lang_en"}}</option>
-</select>
-<label>{{.L.T "settings.review_language"}}</label>
-<select name="review_language">
+</select><svg class="dads-select__chevron" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 17L3 8L4 7L12 15L20 7L21 8L12 17Z" fill="currentcolor"/></svg></span></span></div>
+</div>
+<div class="dads-form-control-label" data-size="md">
+<label class="dads-form-control-label__label" for="settings-review-language">{{.L.T "settings.review_language"}} <span class="dads-form-control-label__requirement" data-required="true">{{.L.T "common.required"}}</span></label>
+<div class="dads-form-control-label__field"><span class="rm-w-m dads-select"><span class="dads-select__control"><select class="dads-select__select" data-size="md" id="settings-review-language" name="review_language" required aria-required="true">
 <option value="Japanese" {{selected .Settings.ReviewLanguage "Japanese"}}>{{.L.T "settings.review_japanese"}}</option>
 <option value="English" {{selected .Settings.ReviewLanguage "English"}}>{{.L.T "settings.review_english"}}</option>
 <option value="Chinese" {{selected .Settings.ReviewLanguage "Chinese"}}>{{.L.T "settings.review_chinese"}}</option>
-</select>
-<label>{{.L.T "settings.poll_interval"}}</label><input name="poll_interval_seconds" type="number" value="{{.Settings.PollIntervalSeconds}}" min="1" required>
-<label>{{.L.T "settings.min_poll_interval"}}</label><input name="min_poll_interval_seconds" type="number" value="{{.Settings.MinPollIntervalSeconds}}" min="1" required>
-<label>{{.L.T "settings.max_concurrent"}}</label><input name="max_concurrent_reviews" type="number" value="{{.Settings.MaxConcurrentReviews}}" min="1" required>
-<label>{{.L.T "settings.retention"}}</label><input name="review_run_retention_days" type="number" value="{{.Settings.ReviewRunRetentionDays}}" min="1" required>
+</select><svg class="dads-select__chevron" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 17L3 8L4 7L12 15L20 7L21 8L12 17Z" fill="currentcolor"/></svg></span></span></div>
+</div>
+<div class="dads-form-control-label" data-size="md">
+<label class="dads-form-control-label__label" for="settings-poll-interval">{{.L.T "settings.poll_interval"}} <span class="dads-form-control-label__requirement" data-required="true">{{.L.T "common.required"}}</span></label>
+<div class="dads-form-control-label__field"><span class="rm-w-s dads-input-text"><input class="dads-input-text__input" data-size="md" id="settings-poll-interval" name="poll_interval_seconds" type="number" value="{{.Settings.PollIntervalSeconds}}" min="1" required aria-required="true"></span></div>
+</div>
+<div class="dads-form-control-label" data-size="md">
+<label class="dads-form-control-label__label" for="settings-min-poll-interval">{{.L.T "settings.min_poll_interval"}} <span class="dads-form-control-label__requirement" data-required="true">{{.L.T "common.required"}}</span></label>
+<div class="dads-form-control-label__field"><span class="rm-w-s dads-input-text"><input class="dads-input-text__input" data-size="md" id="settings-min-poll-interval" name="min_poll_interval_seconds" type="number" value="{{.Settings.MinPollIntervalSeconds}}" min="1" required aria-required="true"></span></div>
+</div>
+<div class="dads-form-control-label" data-size="md">
+<label class="dads-form-control-label__label" for="settings-max-concurrent">{{.L.T "settings.max_concurrent"}} <span class="dads-form-control-label__requirement" data-required="true">{{.L.T "common.required"}}</span></label>
+<div class="dads-form-control-label__field"><span class="rm-w-s dads-input-text"><input class="dads-input-text__input" data-size="md" id="settings-max-concurrent" name="max_concurrent_reviews" type="number" value="{{.Settings.MaxConcurrentReviews}}" min="1" required aria-required="true"></span></div>
+</div>
+<div class="dads-form-control-label" data-size="md">
+<label class="dads-form-control-label__label" for="settings-retention">{{.L.T "settings.retention"}} <span class="dads-form-control-label__requirement" data-required="true">{{.L.T "common.required"}}</span></label>
+<div class="dads-form-control-label__field"><span class="rm-w-s dads-input-text"><input class="dads-input-text__input" data-size="md" id="settings-retention" name="review_run_retention_days" type="number" value="{{.Settings.ReviewRunRetentionDays}}" min="1" required aria-required="true"></span></div>
+</div>
 <h2>{{.L.T "settings.llm_section"}}</h2>
-<label>{{.L.T "settings.default_llm_rotation"}}</label>
+<div class="dads-form-control-label" data-size="md">
+<label class="dads-form-control-label__label" id="llm-rotation-label-default_llm_pairs" for="llm-rotation-default_llm_pairs-0">{{.L.T "settings.default_llm_rotation"}} <span class="dads-form-control-label__requirement" data-required="true">{{.L.T "common.required"}}</span></label>
+<p id="settings-llm-rotation-hint" class="dads-form-control-label__support-text">{{.L.T "settings.llm_rotation_hint"}}</p>
+<div class="dads-form-control-label__field">
 {{template "llm_rotation_widget" .LLMRotation}}
-<p class="hint">{{.L.T "settings.llm_rotation_hint"}}</p>
+</div>
+</div>
 <p><a href="/llm-providers">{{.L.T "settings.manage_llm_providers"}}</a></p>
-<p class="btn-row"><button type="submit" class="btn" data-llm-gated-save>{{.L.T "btn.save"}}</button></p>
+<p class="rm-actions"><button type="submit" class="dads-button" data-type="solid-fill" data-size="md" data-llm-gated-save>{{.L.T "btn.save"}}</button></p>
 </form>
 </div>
 {{template "llm_rotation_script" .}}
@@ -600,7 +663,7 @@ if(input){input.addEventListener("input",sync);}
 
 {{define "about"}}
 {{template "head" .}}
-<div class="card">
+<div class="rm-card">
 <h1>{{.L.T "page.about"}}</h1>
 <table><tbody>
 <tr><th scope="row">{{.L.T "about.review_manager"}}</th><td>{{.Info.ReviewManager}}</td></tr>

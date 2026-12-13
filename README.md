@@ -49,6 +49,7 @@ docker compose up -d
 | `RM_LISTEN_ADDR` | No | 待受アドレス（既定 `:8080`） |
 | `RM_DATA_DIR` | No | SQLite・ミラー等のデータディレクトリ（既定 `/data`） |
 | `RM_OCR_BINARY` | No | OCR 実行ファイル名（既定 `ocr`） |
+| `RM_TIMEZONE` | No | WebUI の日時表示タイムゾーン（IANA 名。既定 `Asia/Tokyo`） |
 
 `.env.example` も参照してください。
 

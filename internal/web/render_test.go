@@ -20,25 +20,6 @@ func testPage() page {
 	return page{Title: "Dashboard", Lang: "ja", L: loc}
 }
 
-func TestFormatTime(t *testing.T) {
-	if got := formatTime(nil); got != "" {
-		t.Fatalf("nil: %q", got)
-	}
-	if got := formatTime((*time.Time)(nil)); got != "" {
-		t.Fatalf("nil ptr: %q", got)
-	}
-	if got := formatTime(time.Time{}); got != "" {
-		t.Fatalf("zero: %q", got)
-	}
-	ts := time.Date(2026, 7, 17, 12, 34, 0, 0, time.UTC)
-	if got := formatTime(ts); got != "2026-07-17 12:34" {
-		t.Fatalf("time: %q", got)
-	}
-	if got := formatTime(&ts); got != "2026-07-17 12:34" {
-		t.Fatalf("ptr: %q", got)
-	}
-}
-
 func TestFormatCommaInt64(t *testing.T) {
 	for _, tc := range []struct {
 		in, want string
@@ -201,7 +182,9 @@ func TestRenderRunDetailRetryButton(t *testing.T) {
 	for _, want := range []string{
 		`action="/repos/2/review"`,
 		`name="pr_number" value="11"`,
-		`class="btn accent"`,
+		`class="dads-button"`,
+		`rm-facts`,
+		`dads-chip-label`,
 		"再実行",
 	} {
 		if !strings.Contains(body, want) {
@@ -223,6 +206,8 @@ func TestRenderRunDetailRetryButton(t *testing.T) {
 }
 
 func TestRenderRunDetailTimes(t *testing.T) {
+	t.Setenv("RM_TIMEZONE", "Asia/Tokyo")
+	resetUITimezone()
 	started := time.Date(2026, 7, 17, 10, 0, 0, 0, time.UTC)
 	finished := time.Date(2026, 7, 17, 10, 5, 0, 0, time.UTC)
 	run := store.ReviewRun{
@@ -242,7 +227,7 @@ func TestRenderRunDetailTimes(t *testing.T) {
 	if rec.Code != 200 {
 		t.Fatalf("status %d body %q", rec.Code, body)
 	}
-	for _, want := range []string{"受付日時", "開始日時", "終了日時", "2026-07-17 09:55", "2026-07-17 10:00", "2026-07-17 10:05"} {
+	for _, want := range []string{"受付日時", "開始日時", "終了日時", "2026-07-17 18:55 JST", "2026-07-17 19:00 JST", "2026-07-17 19:05 JST"} {
 		if !strings.Contains(body, want) {
 			t.Fatalf("missing %q in %q", want, body)
 		}
@@ -376,7 +361,7 @@ func TestRenderRunDetailRunningLLM(t *testing.T) {
 	if rec.Code != 200 {
 		t.Fatalf("status %d body %q", rec.Code, body)
 	}
-	for _, want := range []string{"LLM: Anthropic / claude-x", "setTimeout(function(){location.reload()},5000)"} {
+	for _, want := range []string{"<dt>LLM</dt><dd>Anthropic / claude-x", "setTimeout(function(){location.reload()},5000)"} {
 		if !strings.Contains(body, want) {
 			t.Fatalf("missing %q in %q", want, body)
 		}
