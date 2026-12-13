@@ -45,22 +45,33 @@
 </button>
 </div>
 </header>
-<dialog class="dads-drawer" id="rm-nav-drawer" data-placement="right" aria-label="{{.L.T "nav.menu"}}">
+<dialog class="dads-drawer" id="rm-nav-drawer" data-placement="right" aria-labelledby="rm-nav-drawer-title">
+<h2 id="rm-nav-drawer-title" class="dads-u-visually-hidden">{{.L.T "nav.menu"}}</h2>
+<div class="dads-drawer__header">
+<button type="button" class="dads-hamburger-menu-button" id="rm-nav-close" aria-controls="rm-nav-drawer">
+<svg class="dads-hamburger-menu-button__icon" width="24" height="24" viewBox="0 0 120 120" aria-hidden="true"><path d="M32 95L25 88L53 60L25 32L32 25L60 53L88 25L95 32L67 60L95 88L88 95L60 67L32 95Z" fill="currentcolor"/></svg>
+{{.L.T "btn.close"}}
+</button>
+</div>
+<div class="dads-drawer__body">
 <div class="dads-menu-list">
 <ul class="dads-menu-list__list">
 {{template "drawer_nav_items" .}}
 </ul>
 </div>
+</div>
 </dialog>
 <script>
 (function(){
 var openBtn=document.getElementById("rm-nav-open");
+var closeBtn=document.getElementById("rm-nav-close");
 var dlg=document.getElementById("rm-nav-drawer");
 if(!openBtn||!dlg)return;
 var lastFocus=null;
-function openMenu(){lastFocus=document.activeElement;dlg.showModal();openBtn.setAttribute("aria-expanded","true");var first=dlg.querySelector("a,button");if(first)first.focus();}
+function openMenu(){lastFocus=document.activeElement;dlg.showModal();openBtn.setAttribute("aria-expanded","true");if(closeBtn)closeBtn.focus();}
 function closeMenu(){dlg.close();openBtn.setAttribute("aria-expanded","false");if(lastFocus&&lastFocus.focus)lastFocus.focus();}
 openBtn.addEventListener("click",openMenu);
+if(closeBtn)closeBtn.addEventListener("click",closeMenu);
 dlg.addEventListener("click",function(e){if(e.target===dlg)closeMenu();});
 dlg.addEventListener("cancel",function(e){e.preventDefault();closeMenu();});
 dlg.querySelectorAll("a").forEach(function(a){a.addEventListener("click",function(){closeMenu();});});
@@ -88,6 +99,31 @@ dlg.querySelectorAll("a").forEach(function(a){a.addEventListener("click",functio
 
 {{define "flash"}}
 {{if .Flash}}<div class="rm-flash">{{.Flash}}</div>{{end}}
+{{end}}
+
+{{define "breadcrumb_nav"}}
+{{if .Breadcrumbs}}
+<nav aria-label="breadcrumb"><ol class="dads-breadcrumb">
+{{range $i, $c := .Breadcrumbs}}{{if $i}}<li class="dads-breadcrumb__item"><span class="dads-breadcrumb__separator" aria-hidden="true"></span></li>{{end}}
+<li class="dads-breadcrumb__item">{{if $c.Href}}<a class="dads-breadcrumb__item-inner" href="{{$c.Href}}">{{$c.Label}}</a>{{else}}<span class="dads-breadcrumb__item-inner" aria-current="page">{{$c.Label}}</span>{{end}}</li>
+{{end}}
+</ol></nav>
+{{end}}
+{{end}}
+
+{{define "notification_error_icon"}}
+<svg class="dads-notification-banner__icon" width="24" height="24" viewBox="0 0 24 24" role="img" aria-label="{{.L.T "status.failed"}}">
+<path d="M8.25 21 3 15.75v-7.5L8.25 3h7.5L21 8.25v7.5L15.75 21h-7.5Z" fill="currentcolor"/>
+<path d="m12 13.4-2.85 2.85-1.4-1.4L10.6 12 7.75 9.15l1.4-1.4L12 10.6l2.85-2.85 1.4 1.4L13.4 12l2.85 2.85-1.4 1.4L12 13.4Z" fill="Canvas"/>
+</svg>
+{{end}}
+
+{{define "dads_disclosure_icon"}}
+<svg class="dads-disclosure__icon" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
+<circle cx="12" cy="12" r="11" fill="currentcolor"/>
+<circle class="dads-disclosure__icon-circle" cx="12" cy="12" r="8" fill="currentcolor"/>
+<path class="dads-disclosure__icon-triangle" d="M17 10H7L12 15L17 10Z" fill="Canvas"/>
+</svg>
 {{end}}
 
 {{define "llm_rotation_widget"}}
@@ -191,7 +227,7 @@ sync();
 <td class="rm-stack-extra">{{.LLMDisplay}}</td>
 <td class="rm-stack-extra">{{triggerLabel .TriggerKind}}</td>
 <td class="rm-stack-extra">{{formatTimeList .StartedAt}}</td>
-<td class="rm-stack-meta">{{if .LLMDisplay}}{{.LLMDisplay}} · {{end}}{{triggerLabel .TriggerKind}} · {{formatTimeList .StartedAt}}</td>
+<td class="rm-stack-meta">{{runStackMeta .}}</td>
 </tr>{{end}}</tbody>
 </table>
 </div>
@@ -204,17 +240,22 @@ sync();
 <div class="dads-heading" data-size="32"><h1>{{.L.T "page.dashboard"}}</h1></div>
 </div>
 {{if .FailedRuns}}
-<div class="dads-notification-banner rm-card" data-style="color-chip" data-type="error" role="alert">
-<div class="dads-notification-banner__content">
-<p class="dads-heading" data-size="20"><strong>{{printf (.L.T "dashboard.failed_banner_title") (len .FailedRuns)}}</strong></p>
+<div class="dads-notification-banner rm-notification-banner" data-style="color-chip" data-type="error" role="alert">
+<h2 class="dads-notification-banner__heading">
+{{template "notification_error_icon" .}}
+<span class="dads-notification-banner__heading-text">{{printf (.L.T "dashboard.failed_banner_title") (len .FailedRuns)}}</span>
+</h2>
+<div class="dads-notification-banner__body">
 {{range .FailedRuns}}
 <div class="dashboard-failed-item">
-<p><a class="dads-link" href="/runs/{{.ID}}">{{runPrimaryLabel .}}</a>{{if .ErrorMessage}} — {{.ErrorMessage}}{{end}}</p>
+<p class="dashboard-failed-item__text"><a class="dads-link" href="/runs/{{.ID}}">{{runPrimaryLabel .}}</a>{{if .ErrorMessage}} — {{.ErrorMessage}}{{end}}</p>
+<div class="dads-notification-banner__actions dashboard-failed-item__actions">
 <form method="post" action="/repos/{{.RepoID}}/review" class="rm-inline-action">
 <input type="hidden" name="pr_number" value="{{.PRNumber}}">
 <button type="submit" class="dads-button" data-type="outline" data-size="sm">{{$.L.T "btn.retry"}}</button>
-<a class="dads-button" data-type="outline" data-size="sm" href="/runs/{{.ID}}">{{$.L.T "btn.detail"}}</a>
 </form>
+<a class="dads-button" data-type="outline" data-size="sm" href="/runs/{{.ID}}">{{$.L.T "btn.detail"}}</a>
+</div>
 </div>
 {{end}}
 </div>
@@ -300,7 +341,7 @@ sync();
 <label class="dads-form-control-label__label" for="host-pat">{{.L.T "form.host_pat"}} <span class="dads-form-control-label__requirement" data-required="{{reqData .HostPATRequired}}">{{reqText .HostPATRequired}}</span></label>
 <div class="dads-form-control-label__field"><span class="dads-input-text"><input id="host-pat" class="dads-input-text__input" name="host_pat" type="password" data-size="md" autocomplete="new-password"{{if .HostPATRequired}} required aria-required="true"{{end}}></span></div>
 </div>
-{{if .ShowClearPAT}}<label class="confirm-checkbox" for="host-clear-pat"><input id="host-clear-pat" type="checkbox" name="clear_pat"> <span>{{.L.T "form.clear_pat"}}</span></label>{{end}}
+{{if .ShowClearPAT}}<label class="dads-checkbox" data-size="sm" for="host-clear-pat"><span class="dads-checkbox__checkbox"><input id="host-clear-pat" class="dads-checkbox__input" type="checkbox" name="clear_pat"></span><span class="dads-checkbox__label">{{.L.T "form.clear_pat"}}</span></label>{{end}}
 <p class="rm-actions"><button type="submit" class="dads-button" data-type="solid-fill" data-size="md">{{.L.T "btn.save"}}</button> <a class="dads-button" data-type="outline" data-size="md" href="/hosts">{{.L.T "btn.cancel"}}</a></p>
 </form>
 </div>
@@ -339,6 +380,7 @@ sync();
 {{define "llm_provider_form"}}
 {{template "head" .}}
 {{template "flash" .}}
+{{template "breadcrumb_nav" .}}
 <div class="rm-pagehead">
 <div class="dads-heading" data-size="32"><h1>{{.FormTitle}}</h1></div>
 </div>
@@ -398,7 +440,7 @@ sync();
 <label class="dads-form-control-label__label" for="llm-api-key">{{.L.T "form.api_key"}} <span class="dads-form-control-label__requirement" data-required="{{reqData .APIKeyRequired}}">{{reqText .APIKeyRequired}}</span></label>
 <div class="dads-form-control-label__field"><span class="dads-input-text"><input id="llm-api-key" class="dads-input-text__input" name="api_key" type="password" data-size="md" autocomplete="new-password"{{if .APIKeyRequired}} required aria-required="true"{{end}}></span></div>
 </div>
-{{if .ShowClearKey}}<label class="confirm-checkbox" for="llm-clear-api-key"><input id="llm-clear-api-key" type="checkbox" name="clear_api_key"> <span>{{.L.T "form.clear_api_key"}}</span></label>{{end}}
+{{if .ShowClearKey}}<label class="dads-checkbox" data-size="sm" for="llm-clear-api-key"><span class="dads-checkbox__checkbox"><input id="llm-clear-api-key" class="dads-checkbox__input" type="checkbox" name="clear_api_key"></span><span class="dads-checkbox__label">{{.L.T "form.clear_api_key"}}</span></label>{{end}}
 {{if .UseTempModel}}
 <div class="dads-form-control-label" data-size="md">
 <label class="dads-form-control-label__label" for="llm-temp-model">{{.L.T "form.temp_model_name"}} <span class="dads-form-control-label__requirement" data-required="false">{{.L.T "common.optional"}}</span></label>
@@ -741,12 +783,18 @@ if(input){input.addEventListener("input",sync);}
 </div>
 </div>
 {{if and (eq .Run.Status "failed") .Run.ErrorMessage}}
-<div class="dads-notification-banner" data-style="color-chip" data-type="error" role="alert">
-<div class="dads-notification-banner__content"><p>{{.Run.ErrorMessage}}</p>
+<div class="dads-notification-banner rm-notification-banner" data-style="color-chip" data-type="error" role="alert">
+<h2 class="dads-notification-banner__heading">
+{{template "notification_error_icon" .}}
+<span class="dads-notification-banner__heading-text">{{.L.T "run_detail.failed_banner"}}</span>
+</h2>
+<div class="dads-notification-banner__body"><p>{{.Run.ErrorMessage}}</p></div>
+<div class="dads-notification-banner__actions">
 <form method="post" action="/repos/{{.Run.RepoID}}/review" class="rm-inline-action">
 <input type="hidden" name="pr_number" value="{{.Run.PRNumber}}">
 <button type="submit" class="dads-button" data-type="solid-fill" data-size="md">{{.L.T "btn.retry"}}</button>
-</form></div>
+</form>
+</div>
 </div>
 {{end}}
 <div class="rm-card">
@@ -781,7 +829,7 @@ if(input){input.addEventListener("input",sync);}
 </article>{{end}}
 {{end}}
 {{if .OCRJSON}}<details class="dads-disclosure">
-<summary class="dads-disclosure__summary">{{.L.T "run_detail.raw_json"}}</summary>
+<summary class="dads-disclosure__summary">{{template "dads_disclosure_icon" .}}{{.L.T "run_detail.raw_json"}}</summary>
 <div class="dads-disclosure__content"><pre class="rm-pre">{{.OCRJSON}}</pre></div>
 </details>{{end}}
 </div>

@@ -31,6 +31,7 @@ var en = map[string]string{
 	"btn.resync_models":          "Resync",
 	"btn.select_all":             "Select all",
 	"btn.select_none":            "Select none",
+	"btn.close":                  "Close",
 
 	"page.dashboard":         "Dashboard",
 	"page.hosts":             "Git Hosts",
@@ -262,6 +263,7 @@ var en = map[string]string{
 	"run_detail.llm":                       "LLM",
 	"run_detail.view_post":                 "View posted comment",
 	"run_detail.open_pr":                   "Open PR",
+	"run_detail.failed_banner":             "Review failed",
 	"run_detail.facts":                     "Run details",
 	"run_detail.ocr_summary":               "OCR statistics",
 	"run_detail.ocr_results":               "OCR results",

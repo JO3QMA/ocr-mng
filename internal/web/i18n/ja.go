@@ -31,6 +31,7 @@ var ja = map[string]string{
 	"btn.resync_models":          "再同期",
 	"btn.select_all":             "全選択",
 	"btn.select_none":            "全解除",
+	"btn.close":                  "閉じる",
 
 	"page.dashboard":         "ダッシュボード",
 	"page.hosts":             "認証情報",
@@ -262,6 +263,7 @@ var ja = map[string]string{
 	"run_detail.llm":                       "LLM",
 	"run_detail.view_post":                 "投稿コメントを見る",
 	"run_detail.open_pr":                   "PRを開く",
+	"run_detail.failed_banner":             "レビューに失敗しました",
 	"run_detail.facts":                     "実行情報",
 	"run_detail.ocr_summary":               "OCR統計",
 	"run_detail.ocr_results":               "OCR結果",

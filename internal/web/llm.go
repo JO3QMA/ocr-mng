@@ -53,6 +53,7 @@ type llmProviderFormView struct {
 	BuiltinProviderDocsURL string
 	APIBaseURLRequired     bool
 	APIKeyRequired         bool
+	Breadcrumbs            []breadcrumbItem
 }
 
 func (s *Server) llmPairOptions(ctx context.Context) ([]llmPairOption, error) {
@@ -812,6 +813,17 @@ func (s *Server) renderLLMProviderForm(w http.ResponseWriter, r *http.Request, v
 	}
 	v.APIBaseURLRequired = v.Provider.Kind == "custom"
 	v.APIKeyRequired = v.KeyHintKey == "form.pat_required"
+	if v.Provider.ID != 0 {
+		v.Breadcrumbs = []breadcrumbItem{
+			{Label: pge.L.T("page.llm_providers"), Href: "/llm-providers"},
+			{Label: v.Provider.Name, Href: ""},
+		}
+	} else if v.FormTitleKey == "page.new_llm_provider" {
+		v.Breadcrumbs = []breadcrumbItem{
+			{Label: pge.L.T("page.llm_providers"), Href: "/llm-providers"},
+			{Label: pge.L.T("page.new_llm_provider"), Href: ""},
+		}
+	}
 	render(w, "llm_provider_form", v)
 }
 

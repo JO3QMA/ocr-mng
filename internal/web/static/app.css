@@ -144,6 +144,35 @@ body {
   max-width: 100%;
 }
 
+.rm-main .dads-heading[data-size="32"] {
+  font-size: 2rem;
+  line-height: 1.5;
+  letter-spacing: 0.01em;
+}
+
+.rm-main .dads-heading[data-size="32"] h1 {
+  margin: 0;
+  font-size: inherit;
+  font-weight: inherit;
+  line-height: inherit;
+  letter-spacing: inherit;
+}
+
+.rm-main .dads-heading[data-size="24"] h2,
+.rm-card .dads-heading[data-size="24"] h2 {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: inherit;
+  line-height: 1.5;
+  letter-spacing: 0.02em;
+}
+
+@media (max-width: 47.99rem) {
+  .rm-main .dads-heading[data-size="32"] {
+    font-size: 1.75rem;
+  }
+}
+
 .rm-pagehead__actions {
   display: flex;
   flex-wrap: wrap;
@@ -204,6 +233,10 @@ body {
 
 .dads-table.rm-table {
   overflow-x: auto;
+}
+
+.dads-table.rm-table .dads-table__table {
+  width: 100%;
 }
 
 .dads-table.rm-table .dads-table__table tbody td.rm-stack-meta {
@@ -297,7 +330,9 @@ body {
 }
 
 .rm-kpi {
-  display: block;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
   padding: 1rem 1.25rem;
   border: 1px solid var(--rm-line);
   border-radius: var(--border-radius-12);
@@ -589,18 +624,45 @@ dialog.repo-delete-dialog[open] {
   font-size: 0.875rem;
 }
 
-.llm-rotation .hidden {
-  display: none !important;
+.llm-rotation p.hint.hidden,
+.llm-rotation button.llm-rotation-add-btn.hidden {
+  display: none;
+}
+
+.rm-notification-banner {
+  margin-bottom: 1.5rem;
 }
 
 .dashboard-failed-item {
   margin-top: 0.75rem;
   padding-top: 0.75rem;
   border-top: 1px solid var(--rm-line);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem 1rem;
 }
 
 .dashboard-failed-item:first-of-type {
   border-top: 0;
   padding-top: 0;
   margin-top: 0;
+}
+
+.dashboard-failed-item__text {
+  margin: 0;
+  flex: 1 1 12rem;
+  min-width: 0;
+}
+
+.dashboard-failed-item__actions {
+  margin-bottom: 0;
+  grid-auto-flow: column;
+  justify-content: flex-start;
+}
+
+#rm-nav-drawer.dads-drawer {
+  max-height: 100dvh;
+  height: 100dvh;
 }

@@ -103,6 +103,8 @@ func localeTemplateFuncs(loc i18n.Localizer) template.FuncMap {
 	f["triggerLabel"] = func(kind string) string { return triggerLabel(loc, kind) }
 	f["statusChipColor"] = statusChipColor
 	f["runPrimaryLabel"] = func(run store.ReviewRun) string { return runPrimaryLabel(run) }
+	f["joinMeta"] = joinMetaParts
+	f["runStackMeta"] = func(run store.ReviewRun) string { return runStackMeta(run, loc) }
 	f["reqData"] = func(required bool) string {
 		if required {
 			return "true"
