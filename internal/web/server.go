@@ -212,12 +212,12 @@ func (s *Server) renderHostForm(w http.ResponseWriter, r *http.Request, h store.
 	var crumbs []breadcrumbItem
 	if h.ID > 0 {
 		crumbs = []breadcrumbItem{
-			{Label: p.L.T("page.hosts"), Href: "/hosts"},
+			{Label: p.L.T("nav.hosts"), Href: "/hosts"},
 			{Label: h.Name, Href: ""},
 		}
 	} else {
 		crumbs = []breadcrumbItem{
-			{Label: p.L.T("page.hosts"), Href: "/hosts"},
+			{Label: p.L.T("nav.hosts"), Href: "/hosts"},
 			{Label: p.L.T("page.new_host"), Href: ""},
 		}
 	}
@@ -356,12 +356,12 @@ func (s *Server) renderRepoFormEx(w http.ResponseWriter, r *http.Request, repo s
 	var crumbs []breadcrumbItem
 	if repo.ID > 0 {
 		crumbs = []breadcrumbItem{
-			{Label: p.L.T("page.repos"), Href: "/repos"},
+			{Label: p.L.T("nav.repos"), Href: "/repos"},
 			{Label: store.RepoDisplayName(repo.Owner, repo.Name), Href: ""},
 		}
 	} else {
 		crumbs = []breadcrumbItem{
-			{Label: p.L.T("page.repos"), Href: "/repos"},
+			{Label: p.L.T("nav.repos"), Href: "/repos"},
 			{Label: p.L.T("page.new_repo"), Href: ""},
 		}
 	}
