@@ -130,10 +130,12 @@ func (s *Server) dashboard(w http.ResponseWriter, r *http.Request) {
 	repos, _ := s.store.ListRepos(ctx)
 	hosts, _ := s.store.ListGitHosts(ctx)
 	runs, _ := s.store.ListReviewRuns(ctx, 0, 10)
-	since := reviewRunWindowStart()
-	failed24h, _ := s.store.CountReviewRunsByStatusSince(ctx, "failed", since)
-	failedRuns, _ := s.store.ListFailedReviewRunsSince(ctx, since, 10)
 	p := s.pageLayout(r, "page.dashboard", NavDashboard)
+	since := reviewRunWindowStart()
+	failedRuns, _ := s.store.ListFailedReviewRunsSince(ctx, since, 10)
+	if n, err := s.store.CountReviewRunsByStatuses(ctx, "running", "pending"); err == nil {
+		p.RunningCount = n
+	}
 	render(w, "dashboard", struct {
 		page
 		RepoCount        int
@@ -143,7 +145,7 @@ func (s *Server) dashboard(w http.ResponseWriter, r *http.Request) {
 		Failed24h        int
 		ShowSetupNotice  bool
 	}{page: p, RepoCount: len(repos), HostCount: len(hosts), Runs: runs, FailedRuns: failedRuns,
-		Failed24h: failed24h, ShowSetupNotice: len(repos) == 0 || len(hosts) == 0})
+		Failed24h: p.FailedRuns24h, ShowSetupNotice: len(repos) == 0 || len(hosts) == 0})
 }
 
 func (s *Server) hostsList(w http.ResponseWriter, r *http.Request) {

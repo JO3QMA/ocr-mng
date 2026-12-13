@@ -32,9 +32,6 @@ func (s *Server) withLayout(r *http.Request, p page, nav string) page {
 	if n, err := s.store.CountReviewRunsByStatusSince(ctx, "failed", since); err == nil {
 		p.FailedRuns24h = n
 	}
-	if n, err := s.store.CountReviewRunsByStatuses(ctx, "running", "pending"); err == nil {
-		p.RunningCount = n
-	}
 	p.VersionFooter = version.ReviewManager()
 	return p
 }
