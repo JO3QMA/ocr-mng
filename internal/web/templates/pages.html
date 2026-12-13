@@ -316,12 +316,20 @@ sync();
 </div>
 <div class="rm-card">
 {{if not .Providers}}<p>{{.L.T "llm.none"}}</p>{{else}}
-<div class="rm-table-scroll"><table><thead><tr><th>{{.L.T "table.name"}}</th><th>{{.L.T "table.kind"}}</th><th>{{.L.T "form.provider_key"}}</th><th>{{.L.T "table.api_key"}}</th><th>{{.L.T "table.enabled"}}</th><th></th></tr></thead>
-<tbody>{{range .Providers}}<tr>
-<td>{{.Name}}</td><td>{{.Kind}}</td><td><code>{{.ProviderKey}}</code></td>
-<td>{{if .HasAPIKey}}{{$.L.T "pat.configured"}}{{else}}{{$.L.T "pat.missing"}}{{end}}</td>
-<td>{{if .Enabled}}{{$.L.T "yes"}}{{else}}{{$.L.T "no"}}{{end}}</td>
-<td><a href="/llm-providers/{{.ID}}/edit">{{$.L.T "link.edit"}}</a></td>
+<div class="dads-table rm-table" data-size="dense" data-row-hover-highlight>
+<table class="dads-table__table" data-cell-border="bottom"><thead><tr>
+<th class="dads-table__col-header" scope="col">{{.L.T "table.name"}}</th>
+<th class="dads-table__col-header" scope="col">{{.L.T "table.kind"}}</th>
+<th class="dads-table__col-header" scope="col">{{.L.T "form.provider_key"}}</th>
+<th class="dads-table__col-header" scope="col">{{.L.T "table.api_key"}}</th>
+<th class="dads-table__col-header" scope="col">{{.L.T "table.enabled"}}</th>
+</tr></thead><tbody>{{range .Providers}}<tr>
+<td class="rm-stack-main"><a class="rm-primary-link dads-link" href="/llm-providers/{{.ID}}/edit">{{.Name}}</a></td>
+<td class="rm-stack-status">{{.Kind}}</td>
+<td class="rm-stack-extra"><code>{{.ProviderKey}}</code></td>
+<td class="rm-stack-extra">{{if .HasAPIKey}}{{$.L.T "pat.configured"}}{{else}}{{$.L.T "pat.missing"}}{{end}}</td>
+<td class="rm-stack-extra">{{if .Enabled}}{{$.L.T "yes"}}{{else}}{{$.L.T "no"}}{{end}}</td>
+<td class="rm-stack-meta">{{.Kind}} · <code>{{.ProviderKey}}</code> · {{if .HasAPIKey}}{{$.L.T "pat.configured"}}{{else}}{{$.L.T "pat.missing"}}{{end}} · {{if .Enabled}}{{$.L.T "yes"}}{{else}}{{$.L.T "no"}}{{end}}</td>
 </tr>{{end}}</tbody></table></div>
 {{end}}
 </div>
@@ -331,13 +339,15 @@ sync();
 {{define "llm_provider_form"}}
 {{template "head" .}}
 {{template "flash" .}}
+<div class="rm-pagehead">
+<div class="dads-heading" data-size="32"><h1>{{.FormTitle}}</h1></div>
+</div>
 <div class="rm-card">
-<h1>{{.FormTitle}}</h1>
 {{if .ErrMsg}}<div class="rm-flash rm-flash-error">{{.ErrMsg}}</div>{{end}}
 {{if .TestMsg}}{{if .TestOK}}<div class="rm-flash">{{.TestMsg}}</div>{{else}}<div class="rm-flash rm-flash-error">{{.TestMsg}}</div>{{end}}{{end}}
 <form method="post" action="{{.Action}}" id="llm-provider-form" data-txt-required="{{.L.T "common.required"}}" data-txt-optional="{{.L.T "common.optional"}}">
 {{if .Provider.ID}}
-<label class="settings-toggle" for="llm-provider-enabled"><span>{{.L.T "form.enabled"}}</span><input id="llm-provider-enabled" class="settings-toggle-input" type="checkbox" name="enabled" {{checked .Provider.Enabled}}></label>
+<label class="dads-checkbox" data-size="sm" for="llm-provider-enabled"><span class="dads-checkbox__checkbox"><input id="llm-provider-enabled" class="dads-checkbox__input" type="checkbox" name="enabled" {{checked .Provider.Enabled}}></span><span class="dads-checkbox__label">{{.L.T "form.enabled"}}</span></label>
 {{end}}
 <div class="dads-form-control-label" data-size="md">
 <label class="dads-form-control-label__label" for="llm-provider-name">{{.L.T "form.name"}} <span class="dads-form-control-label__requirement" data-required="true">{{.L.T "common.required"}}</span></label>
@@ -443,7 +453,7 @@ kind.addEventListener("change",sync);
 <div style="max-height:24rem;overflow:auto;border:1px solid #e5e7eb;border-radius:0.375rem;padding:0.5rem">
 <table style="width:100%"><thead><tr><th>{{.L.T "table.enabled"}}</th><th>{{.L.T "form.model_name"}}</th></tr></thead>
 <tbody id="api-models-tbody">{{range .APIModels}}<tr>
-<td><label class="dads-u-visually-hidden" for="api-model-enabled-{{.ID}}">{{.ModelName}}</label><input id="api-model-enabled-{{.ID}}" type="checkbox" class="api-model-enabled" name="enabled_{{.ID}}" {{checked .Enabled}}></td>
+<td><label class="dads-checkbox" data-size="sm" for="api-model-enabled-{{.ID}}"><span class="dads-checkbox__checkbox"><input id="api-model-enabled-{{.ID}}" class="dads-checkbox__input api-model-enabled" type="checkbox" name="enabled_{{.ID}}" {{checked .Enabled}}></span><span class="dads-u-visually-hidden dads-checkbox__label">{{.ModelName}}</span></label></td>
 <td><code>{{.ModelName}}</code>{{if .IsNew}} <span class="badge">New!!</span>{{end}}<input type="hidden" name="model_id" value="{{.ID}}"></td>
 </tr>{{end}}</tbody></table>
 </div>
@@ -452,7 +462,7 @@ kind.addEventListener("change",sync);
 {{if .ManualModels}}
 <div class="rm-table-scroll"><table><thead><tr><th>{{.L.T "table.enabled"}}</th><th>{{.L.T "form.model_name"}}</th><th>{{.L.T "btn.delete"}}</th></tr></thead>
 <tbody>{{range .ManualModels}}<tr>
-<td><label class="settings-toggle settings-toggle-inline" for="manual-model-enabled-{{.ID}}"><input id="manual-model-enabled-{{.ID}}" class="settings-toggle-input" type="checkbox" name="enabled_{{.ID}}" {{checked .Enabled}}></label></td>
+<td><label class="dads-checkbox" data-size="sm" for="manual-model-enabled-{{.ID}}"><span class="dads-checkbox__checkbox"><input id="manual-model-enabled-{{.ID}}" class="dads-checkbox__input" type="checkbox" name="enabled_{{.ID}}" {{checked .Enabled}}></span><span class="dads-u-visually-hidden dads-checkbox__label">{{$.L.T "form.enabled"}}</span></label></td>
 <td><label class="dads-u-visually-hidden" for="manual-model-name-{{.ID}}">{{$.L.T "form.model_name"}}</label><span class="dads-input-text rm-w-m"><input id="manual-model-name-{{.ID}}" class="dads-input-text__input" name="model_name_{{.ID}}" value="{{.ModelName}}" data-size="md" required aria-required="true"></span><input type="hidden" name="model_id" value="{{.ID}}"></td>
 <td><label class="dads-u-visually-hidden" for="manual-model-delete-{{.ID}}">{{$.L.T "btn.delete"}}</label><input id="manual-model-delete-{{.ID}}" type="checkbox" name="delete_model_id" value="{{.ID}}"></td>
 </tr>{{end}}</tbody></table></div>
@@ -673,8 +683,17 @@ if(input){input.addEventListener("input",sync);}
 {{define "repo_runs"}}
 {{template "head" .}}
 {{template "flash" .}}
+{{if .Breadcrumbs}}
+<nav aria-label="breadcrumb"><ol class="dads-breadcrumb">
+{{range $i, $c := .Breadcrumbs}}{{if $i}}<li class="dads-breadcrumb__item"><span class="dads-breadcrumb__separator" aria-hidden="true"></span></li>{{end}}
+<li class="dads-breadcrumb__item">{{if $c.Href}}<a class="dads-breadcrumb__item-inner" href="{{$c.Href}}">{{$c.Label}}</a>{{else}}<span class="dads-breadcrumb__item-inner" aria-current="page">{{$c.Label}}</span>{{end}}</li>
+{{end}}
+</ol></nav>
+{{end}}
+<div class="rm-pagehead">
+<div class="dads-heading" data-size="32"><h1>{{.Repo.Owner}}/{{.Repo.Name}} — {{.L.T "page.runs"}}</h1></div>
+</div>
 <div class="rm-card">
-<h1>{{.Repo.Owner}}/{{.Repo.Name}} — {{.L.T "page.runs"}}</h1>
 <form method="post" action="/repos/{{.Repo.ID}}/review" style="margin-bottom:1rem">
 <div class="dads-form-control-label" data-size="md">
 <label class="dads-form-control-label__label" for="repo-runs-pr-number">{{.L.T "repo_runs.manual"}} <span class="dads-form-control-label__requirement" data-required="true">{{.L.T "common.required"}}</span></label>
@@ -684,13 +703,7 @@ if(input){input.addEventListener("input",sync);}
 </div>
 </div>
 </form>
-<div class="rm-table-scroll"><table><thead><tr><th>{{.L.T "table.id"}}</th><th>{{.L.T "table.pr"}}</th><th>{{.L.T "table.status"}}</th><th>{{.L.T "table.llm"}}</th><th>{{.L.T "table.trigger"}}</th><th>{{.L.T "table.head"}}</th><th>{{.L.T "table.started"}}</th></tr></thead>
-<tbody>{{range .Runs}}<tr>
-<td><a href="/runs/{{.ID}}">{{.ID}}</a></td>
-<td>#{{.PRNumber}}</td><td>{{template "status_chip" .Status}}</td>
-<td>{{.LLMDisplay}}</td>
-<td>{{triggerLabel .TriggerKind}}</td><td><code>{{shortSHA .HeadSHA}}</code></td><td>{{formatTimeList .StartedAt}}</td>
-</tr>{{end}}</tbody></table></div>
+{{if not .Runs}}<p>{{.L.T "dashboard.no_runs"}}</p>{{else}}{{template "runs_table" .}}{{end}}
 </div>
 {{template "foot" .}}
 {{end}}

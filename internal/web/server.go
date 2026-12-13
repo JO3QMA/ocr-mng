@@ -377,11 +377,18 @@ func (s *Server) repoRuns(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	runs, _ := s.store.ListReviewRuns(r.Context(), id, 50)
+	p := s.pageLayout(r, "page.runs", NavRuns)
+	repoLabel := store.RepoDisplayName(rv.Owner, rv.Name)
 	render(w, "repo_runs", struct {
 		page
-		Repo store.RepoView
-		Runs []store.ReviewRun
-	}{page: s.pageLayout(r, "page.runs", NavRuns), Repo: rv, Runs: runs})
+		Repo         store.RepoView
+		Runs         []store.ReviewRun
+		Breadcrumbs []breadcrumbItem
+	}{page: p, Repo: rv, Runs: runs, Breadcrumbs: []breadcrumbItem{
+		{Label: p.L.T("page.repos"), Href: "/repos"},
+		{Label: repoLabel, Href: fmt.Sprintf("/repos/%d/edit", id)},
+		{Label: p.L.T("page.runs"), Href: ""},
+	}})
 }
 
 func (s *Server) repoManualReview(w http.ResponseWriter, r *http.Request) {
