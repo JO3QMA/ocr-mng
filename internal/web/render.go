@@ -8,6 +8,7 @@ import (
 
 	"github.com/dustin/go-humanize"
 	"github.com/jo3qma/ocr-mng/internal/ocr"
+	"github.com/jo3qma/ocr-mng/internal/store"
 	"github.com/jo3qma/ocr-mng/internal/version"
 	"github.com/jo3qma/ocr-mng/internal/web/i18n"
 )
@@ -101,6 +102,9 @@ func localeTemplateFuncs(loc i18n.Localizer) template.FuncMap {
 	f["statusLabel"] = func(status string) string { return statusLabel(loc, status) }
 	f["triggerLabel"] = func(kind string) string { return triggerLabel(loc, kind) }
 	f["statusChipColor"] = statusChipColor
+	f["runPrimaryLabel"] = func(run store.ReviewRun) string { return runPrimaryLabel(run) }
+	f["joinMeta"] = joinMetaParts
+	f["runStackMeta"] = func(run store.ReviewRun) string { return runStackMeta(run, loc) }
 	f["reqData"] = func(required bool) string {
 		if required {
 			return "true"

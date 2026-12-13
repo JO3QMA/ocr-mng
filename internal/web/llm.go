@@ -53,6 +53,7 @@ type llmProviderFormView struct {
 	BuiltinProviderDocsURL string
 	APIBaseURLRequired     bool
 	APIKeyRequired         bool
+	Breadcrumbs            []breadcrumbItem
 }
 
 func (s *Server) llmPairOptions(ctx context.Context) ([]llmPairOption, error) {
@@ -205,6 +206,7 @@ type llmRotationWidget struct {
 type llmRotationUILabels struct {
 	ClearRow   string
 	Add        string
+	RemoveRow  string
 	NoAdd      string
 	RequireMin string
 	RowPrefix  string
@@ -224,6 +226,7 @@ func buildLLMRotationWidget(l i18n.Localizer, fieldName string, requireMin bool,
 		Labels: llmRotationUILabels{
 			ClearRow:   l.T("form.llm_pair_clear_row"),
 			Add:        l.T("form.llm_pair_add"),
+			RemoveRow:  l.T("btn.remove_pair"),
 			NoAdd:      l.T("form.llm_pair_no_add"),
 			RequireMin: l.T("form.llm_rotation_require_min"),
 			RowPrefix:  l.T("form.llm_rotation_row"),
@@ -240,7 +243,7 @@ func (s *Server) llmProvidersList(w http.ResponseWriter, r *http.Request) {
 	render(w, "llm_providers", struct {
 		page
 		Providers []store.LLMProvider
-	}{page: s.page(r, "page.llm_providers"), Providers: providers})
+	}{page: s.pageLayout(r, "page.llm_providers", NavLLM), Providers: providers})
 }
 
 func (s *Server) llmProviderNew(w http.ResponseWriter, r *http.Request) {
@@ -778,7 +781,7 @@ func (s *Server) llmModelsBulkDelete(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) renderLLMProviderForm(w http.ResponseWriter, r *http.Request, v llmProviderFormView) {
-	pge := s.page(r, v.FormTitleKey)
+	pge := s.pageLayout(r, v.FormTitleKey, NavLLM)
 	v.page = pge
 	v.FormTitle = pge.Title
 	if v.KeyHintKey != "" {
@@ -810,6 +813,21 @@ func (s *Server) renderLLMProviderForm(w http.ResponseWriter, r *http.Request, v
 	}
 	v.APIBaseURLRequired = v.Provider.Kind == "custom"
 	v.APIKeyRequired = v.KeyHintKey == "form.pat_required"
+	if v.Provider.ID != 0 {
+		label := strings.TrimSpace(v.Provider.Name)
+		if label == "" {
+			label = v.FormTitle
+		}
+		v.Breadcrumbs = []breadcrumbItem{
+			{Label: pge.L.T("page.llm_providers"), Href: "/llm-providers"},
+			{Label: label, Href: ""},
+		}
+	} else if v.FormTitleKey == "page.new_llm_provider" {
+		v.Breadcrumbs = []breadcrumbItem{
+			{Label: pge.L.T("page.llm_providers"), Href: "/llm-providers"},
+			{Label: pge.L.T("page.new_llm_provider"), Href: ""},
+		}
+	}
 	render(w, "llm_provider_form", v)
 }
 

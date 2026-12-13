@@ -845,3 +845,74 @@ func parseTime(v sql.NullString) *time.Time {
 	}
 	return &t
 }
+
+func (s *Store) CountReviewRunsByStatus(ctx context.Context, status string) (int, error) {
+	var n int
+	err := s.db.QueryRowContext(ctx, `SELECT COUNT(*) FROM review_runs WHERE status=?`, status).Scan(&n)
+	return n, err
+}
+
+func (s *Store) CountReviewRunsByStatusSince(ctx context.Context, status string, since time.Time) (int, error) {
+	var n int
+	err := s.db.QueryRowContext(ctx, `
+		SELECT COUNT(*) FROM review_runs
+		WHERE status=? AND COALESCE(finished_at, created_at) >= ?`,
+		status, since.UTC().Format(time.RFC3339)).Scan(&n)
+	return n, err
+}
+
+func (s *Store) CountReviewRunsByStatuses(ctx context.Context, statuses ...string) (int, error) {
+	if len(statuses) == 0 {
+		return 0, nil
+	}
+	placeholders := make([]string, len(statuses))
+	args := make([]any, len(statuses))
+	for i, st := range statuses {
+		placeholders[i] = "?"
+		args[i] = st
+	}
+	q := fmt.Sprintf(`SELECT COUNT(*) FROM review_runs WHERE status IN (%s)`, strings.Join(placeholders, ","))
+	var n int
+	err := s.db.QueryRowContext(ctx, q, args...).Scan(&n)
+	return n, err
+}
+
+func (s *Store) ListFailedReviewRunsSince(ctx context.Context, since time.Time, limit int) ([]ReviewRun, error) {
+	if limit <= 0 {
+		limit = 10
+	}
+	rows, err := s.db.QueryContext(ctx, `
+		SELECT rr.id, rr.repo_id, rr.pr_number, rr.head_sha, rr.base_ref, rr.status, rr.trigger_kind, rr.error_message,
+			rr.comment_url, rr.ocr_output_path, rr.llm_provider_name, rr.llm_model_name, rr.started_at, rr.finished_at, rr.created_at,
+			r.owner, r.name
+		FROM review_runs rr
+		LEFT JOIN repos r ON r.id = rr.repo_id
+		WHERE rr.status='failed' AND COALESCE(rr.finished_at, rr.created_at) >= ?
+		ORDER BY rr.id DESC
+		LIMIT ?`, since.UTC().Format(time.RFC3339), limit)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = rows.Close() }()
+	return scanReviewRuns(rows)
+}
+
+func (s *Store) ListFailedReviewRuns(ctx context.Context, limit int) ([]ReviewRun, error) {
+	if limit <= 0 {
+		limit = 10
+	}
+	rows, err := s.db.QueryContext(ctx, `
+		SELECT rr.id, rr.repo_id, rr.pr_number, rr.head_sha, rr.base_ref, rr.status, rr.trigger_kind, rr.error_message,
+			rr.comment_url, rr.ocr_output_path, rr.llm_provider_name, rr.llm_model_name, rr.started_at, rr.finished_at, rr.created_at,
+			r.owner, r.name
+		FROM review_runs rr
+		LEFT JOIN repos r ON r.id = rr.repo_id
+		WHERE rr.status='failed'
+		ORDER BY rr.id DESC
+		LIMIT ?`, limit)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = rows.Close() }()
+	return scanReviewRuns(rows)
+}

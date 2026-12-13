@@ -93,5 +93,6 @@ CREATE TABLE IF NOT EXISTS review_runs (
 );
 
 CREATE INDEX IF NOT EXISTS idx_review_runs_repo ON review_runs(repo_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_review_runs_status ON review_runs(status);
 CREATE INDEX IF NOT EXISTS idx_repos_host ON repos(git_host_id);
 CREATE INDEX IF NOT EXISTS idx_llm_models_provider ON llm_provider_models(provider_id);

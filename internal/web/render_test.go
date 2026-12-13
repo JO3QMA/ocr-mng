@@ -17,7 +17,21 @@ import (
 
 func testPage() page {
 	loc := i18n.New("ja")
-	return page{Title: "Dashboard", Lang: "ja", L: loc}
+	return page{Title: "Dashboard", Lang: "ja", L: loc, NavActive: NavDashboard, VersionFooter: "dev"}
+}
+
+type runDetailFixture struct {
+	page
+	Run         store.ReviewRun
+	SummaryView summaryView
+	OCRJSON     string
+	OCRView     ocrResultView
+	PRURL       string
+	Breadcrumbs []breadcrumbItem
+}
+
+func testRunDetail(run store.ReviewRun, summary summaryView, ocrJSON string) runDetailFixture {
+	return runDetailFixture{page: testPage(), Run: run, SummaryView: summary, OCRJSON: ocrJSON}
 }
 
 func TestFormatCommaInt64(t *testing.T) {
@@ -72,7 +86,7 @@ func TestBuildSummaryView(t *testing.T) {
 			},
 			wantVisible: true,
 			wantRows: []summaryRow{
-				{loc.T("run_detail.summary.files_reviewed"), "16"},
+				{loc.T("run_detail.summary.files_reviewed"), "16"}, // label: 対象ファイル数
 				{loc.T("run_detail.summary.comments"), "6"},
 				{loc.T("run_detail.summary.total_tokens"), "1,344,922"},
 				{loc.T("run_detail.summary.input_tokens"), "1,269,674"},
@@ -169,12 +183,7 @@ func TestRenderRunDetailRetryButton(t *testing.T) {
 		ErrorMessage: "ocr exited 1", RepoOwner: "acme", RepoName: "app",
 	}
 	rec := httptest.NewRecorder()
-	render(rec, "run_detail", struct {
-		page
-		Run         store.ReviewRun
-		SummaryView summaryView
-		OCRJSON     string
-	}{page: testPage(), Run: run})
+	render(rec, "run_detail", testRunDetail(run, summaryView{}, ""))
 	body := rec.Body.String()
 	if rec.Code != 200 {
 		t.Fatalf("status %d body %q", rec.Code, body)
@@ -194,12 +203,7 @@ func TestRenderRunDetailRetryButton(t *testing.T) {
 
 	run.Status = "success"
 	rec = httptest.NewRecorder()
-	render(rec, "run_detail", struct {
-		page
-		Run         store.ReviewRun
-		SummaryView summaryView
-		OCRJSON     string
-	}{page: testPage(), Run: run})
+	render(rec, "run_detail", testRunDetail(run, summaryView{}, ""))
 	if strings.Contains(rec.Body.String(), "再実行") {
 		t.Fatalf("retry button on success: %q", rec.Body.String())
 	}
@@ -217,12 +221,7 @@ func TestRenderRunDetailTimes(t *testing.T) {
 		RepoOwner: "acme", RepoName: "app",
 	}
 	rec := httptest.NewRecorder()
-	render(rec, "run_detail", struct {
-		page
-		Run         store.ReviewRun
-		SummaryView summaryView
-		OCRJSON     string
-	}{page: testPage(), Run: run})
+	render(rec, "run_detail", testRunDetail(run, summaryView{}, ""))
 	body := rec.Body.String()
 	if rec.Code != 200 {
 		t.Fatalf("status %d body %q", rec.Code, body)
@@ -246,19 +245,14 @@ func TestRenderRunDetailSummary(t *testing.T) {
 		BudgetExceeded: &budget,
 	}
 	rec := httptest.NewRecorder()
-	render(rec, "run_detail", struct {
-		page
-		Run         store.ReviewRun
-		SummaryView summaryView
-		OCRJSON     string
-	}{page: testPage(), Run: run, SummaryView: buildSummaryView(testPage().L, summary), OCRJSON: "{}"})
+	render(rec, "run_detail", testRunDetail(run, buildSummaryView(testPage().L, summary), "{}"))
 	body := rec.Body.String()
 	if rec.Code != 200 {
 		t.Fatalf("status %d body %q", rec.Code, body)
 	}
 	for _, want := range []string{
-		"OCR レビュー統計",
-		"レビューしたファイル数",
+		"OCR結果",
+		"対象ファイル数",
 		"16",
 		"1,344,922",
 		"3m55s",
@@ -275,12 +269,7 @@ func TestRenderRunDetailSummaryBudgetOnly(t *testing.T) {
 	run := store.ReviewRun{ID: 1, PRNumber: 2, Status: "success", RepoOwner: "acme", RepoName: "app"}
 	summary := ocr.Summary{BudgetExceeded: &budget}
 	rec := httptest.NewRecorder()
-	render(rec, "run_detail", struct {
-		page
-		Run         store.ReviewRun
-		SummaryView summaryView
-		OCRJSON     string
-	}{page: testPage(), Run: run, SummaryView: buildSummaryView(testPage().L, summary), OCRJSON: "{}"})
+	render(rec, "run_detail", testRunDetail(run, buildSummaryView(testPage().L, summary), "{}"))
 	body := rec.Body.String()
 	if rec.Code != 200 {
 		t.Fatalf("status %d body %q", rec.Code, body)
@@ -288,8 +277,8 @@ func TestRenderRunDetailSummaryBudgetOnly(t *testing.T) {
 	if !strings.Contains(body, "OCR のトークン予算を超過しました。") {
 		t.Fatalf("missing budget warning in %q", body)
 	}
-	if strings.Contains(body, "<table><tbody>\n</tbody></table>") {
-		t.Fatalf("empty summary table rendered: %q", body)
+	if !strings.Contains(body, "OCR結果") {
+		t.Fatalf("missing OCR card in %q", body)
 	}
 }
 
@@ -297,10 +286,13 @@ func TestRenderDashboard(t *testing.T) {
 	rec := httptest.NewRecorder()
 	render(rec, "dashboard", struct {
 		page
-		RepoCount int
-		HostCount int
-		Runs      any
-	}{page: testPage(), RepoCount: 0, HostCount: 0, Runs: nil})
+		RepoCount       int
+		HostCount       int
+		Runs            any
+		FailedRuns      any
+		Failed24h       int
+		ShowSetupNotice bool
+	}{page: testPage(), RepoCount: 0, HostCount: 0, Runs: nil, FailedRuns: nil, ShowSetupNotice: true})
 	if rec.Code != 200 {
 		t.Fatalf("status %d body %q", rec.Code, rec.Body.String())
 	}
@@ -351,12 +343,7 @@ func TestRenderRunDetailRunningLLM(t *testing.T) {
 		RepoOwner: "acme", RepoName: "app",
 	}
 	rec := httptest.NewRecorder()
-	render(rec, "run_detail", struct {
-		page
-		Run         store.ReviewRun
-		SummaryView summaryView
-		OCRJSON     string
-	}{page: testPage(), Run: run})
+	render(rec, "run_detail", testRunDetail(run, summaryView{}, ""))
 	body := rec.Body.String()
 	if rec.Code != 200 {
 		t.Fatalf("status %d body %q", rec.Code, body)
@@ -383,7 +370,7 @@ func TestRenderRunsLLMColumn(t *testing.T) {
 	if rec.Code != 200 {
 		t.Fatalf("status %d body %q", rec.Code, body)
 	}
-	for _, want := range []string{"<th>LLM</th>", "Anthropic / claude-x"} {
+	for _, want := range []string{">LLM</th>", "Anthropic / claude-x"} {
 		if !strings.Contains(body, want) {
 			t.Fatalf("missing %q in %q", want, body)
 		}

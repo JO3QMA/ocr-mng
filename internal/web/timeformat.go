@@ -11,6 +11,7 @@ import (
 
 	_ "time/tzdata"
 
+	"github.com/jo3qma/ocr-mng/internal/store"
 	"github.com/jo3qma/ocr-mng/internal/web/i18n"
 )
 
@@ -190,4 +191,33 @@ func triggerLabel(loc i18n.Localizer, kind string) string {
 		return s
 	}
 	return kind
+}
+
+func joinMetaParts(parts ...string) string {
+	var out []string
+	for _, p := range parts {
+		p = strings.TrimSpace(p)
+		if p != "" {
+			out = append(out, p)
+		}
+	}
+	return strings.Join(out, " · ")
+}
+
+func runStackMeta(run store.ReviewRun, loc i18n.Localizer) string {
+	var parts []string
+	if d := run.LLMDisplay(); d != "" {
+		parts = append(parts, d)
+	}
+	if t := triggerLabel(loc, run.TriggerKind); t != "" {
+		parts = append(parts, t)
+	}
+	if t, ok := coerceTime(run.StartedAt); ok {
+		parts = append(parts, relativeTimePhrase(time.Now(), t, loc.Lang()))
+	}
+	return joinMetaParts(parts...)
+}
+
+func reviewRunWindowStart() time.Time {
+	return time.Now().Add(-24 * time.Hour).UTC()
 }
