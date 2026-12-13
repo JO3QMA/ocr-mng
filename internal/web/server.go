@@ -1,9 +1,7 @@
 package web
 
 import (
-	"bytes"
 	"crypto/subtle"
-	"encoding/json"
 	"fmt"
 	"log/slog"
 	"net/http"
@@ -32,11 +30,20 @@ type page struct {
 	Flash string
 	Lang  string
 	L     i18n.Localizer
+
+	NavActive     string
+	FailedRuns24h int
+	RunningCount  int
+	VersionFooter string
 }
 
 // PageLocalizer returns the view localizer (promoted on structs embedding page).
 func (p page) PageLocalizer() i18n.Localizer {
 	return p.L
+}
+
+func (s *Server) pageLayout(r *http.Request, titleKey, nav string) page {
+	return s.withLayout(r, s.page(r, titleKey), nav)
 }
 
 func (s *Server) page(r *http.Request, titleKey string) page {
@@ -124,12 +131,20 @@ func (s *Server) dashboard(w http.ResponseWriter, r *http.Request) {
 	repos, _ := s.store.ListRepos(ctx)
 	hosts, _ := s.store.ListGitHosts(ctx)
 	runs, _ := s.store.ListReviewRuns(ctx, 0, 10)
+	failedRuns, _ := s.store.ListFailedReviewRuns(ctx, 10)
+	since := reviewRunWindowStart()
+	failed24h, _ := s.store.CountReviewRunsByStatusSince(ctx, "failed", since)
+	p := s.pageLayout(r, "page.dashboard", NavDashboard)
 	render(w, "dashboard", struct {
 		page
-		RepoCount int
-		HostCount int
-		Runs      []store.ReviewRun
-	}{page: s.page(r, "page.dashboard"), RepoCount: len(repos), HostCount: len(hosts), Runs: runs})
+		RepoCount        int
+		HostCount        int
+		Runs             []store.ReviewRun
+		FailedRuns       []store.ReviewRun
+		Failed24h        int
+		ShowSetupNotice  bool
+	}{page: p, RepoCount: len(repos), HostCount: len(hosts), Runs: runs, FailedRuns: failedRuns,
+		Failed24h: failed24h, ShowSetupNotice: len(repos) == 0 || len(hosts) == 0})
 }
 
 func (s *Server) hostsList(w http.ResponseWriter, r *http.Request) {
@@ -141,7 +156,7 @@ func (s *Server) hostsList(w http.ResponseWriter, r *http.Request) {
 	render(w, "hosts", struct {
 		page
 		Hosts []store.GitHost
-	}{page: s.page(r, "page.hosts"), Hosts: hosts})
+	}{page: s.pageLayout(r, "page.hosts", NavHosts), Hosts: hosts})
 }
 
 func (s *Server) hostNew(w http.ResponseWriter, r *http.Request) {
@@ -193,7 +208,7 @@ func (s *Server) hostUpdate(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) renderHostForm(w http.ResponseWriter, r *http.Request, h store.GitHost, errMsg, action, titleKey, patHintKey string, showClear bool) {
-	p := s.page(r, titleKey)
+	p := s.pageLayout(r, titleKey, NavHosts)
 	render(w, "host_form", struct {
 		page
 		Host             store.GitHost
@@ -214,7 +229,7 @@ func (s *Server) reposList(w http.ResponseWriter, r *http.Request) {
 	render(w, "repos", struct {
 		page
 		Repos []store.RepoView
-	}{page: s.page(r, "page.repos"), Repos: repos})
+	}{page: s.pageLayout(r, "page.repos", NavRepos), Repos: repos})
 }
 
 func (s *Server) repoNew(w http.ResponseWriter, r *http.Request) {
@@ -316,7 +331,10 @@ func (s *Server) renderRepoFormEx(w http.ResponseWriter, r *http.Request, repo s
 			}
 		}
 	}
-	p := s.page(r, titleKey)
+	p := s.pageLayout(r, titleKey, NavRepos)
+	if repo.ID > 0 {
+		p.Title = repoEditTitle(p.L, repo.Owner, repo.Name)
+	}
 	deleteBlocked, deleteBlockReason := false, ""
 	if repo.ID > 0 {
 		deleteBlocked, deleteBlockReason = s.repoDeleteBlockedReason(r.Context(), repo.ID, p.L)
@@ -339,10 +357,12 @@ func (s *Server) renderRepoFormEx(w http.ResponseWriter, r *http.Request, repo s
 		DeleteBlockReason string
 		DeleteDialogErr   string
 		OpenDeleteDialog  bool
+		IsEdit            bool
 	}{
 		page: p, Repo: repo, Hosts: hosts,
 		LLMRotation: buildLLMRotationWidget(p.L, "llm_pairs", false, llmOpts, repo.EffectiveLLMRotation()),
 		FormTitle: p.Title, Action: action, ErrMsg: errMsg, RepoURL: repoURL, PollInterval: poll, ShowClearPAT: showClear,
+		IsEdit: repo.ID > 0,
 		ShowDeleteZone: repo.ID > 0, RepoConfirmName: store.RepoDisplayName(repo.Owner, repo.Name),
 		DeleteBlocked: deleteBlocked, DeleteBlockReason: deleteBlockReason,
 		DeleteDialogErr: deleteDialogErr, OpenDeleteDialog: open,
@@ -361,7 +381,7 @@ func (s *Server) repoRuns(w http.ResponseWriter, r *http.Request) {
 		page
 		Repo store.RepoView
 		Runs []store.ReviewRun
-	}{page: s.page(r, "page.runs"), Repo: rv, Runs: runs})
+	}{page: s.pageLayout(r, "page.runs", NavRuns), Repo: rv, Runs: runs})
 }
 
 func (s *Server) repoManualReview(w http.ResponseWriter, r *http.Request) {
@@ -389,7 +409,7 @@ func (s *Server) runsList(w http.ResponseWriter, r *http.Request) {
 	render(w, "runs", struct {
 		page
 		Runs []store.ReviewRun
-	}{page: s.page(r, "page.runs"), Runs: runs})
+	}{page: s.pageLayout(r, "page.runs", NavRuns), Runs: runs})
 }
 
 func (s *Server) runDetail(w http.ResponseWriter, r *http.Request) {
@@ -401,40 +421,44 @@ func (s *Server) runDetail(w http.ResponseWriter, r *http.Request) {
 	}
 	ocrJSON := ""
 	var summary ocr.Summary
+	var ocrView ocrResultView
+	prURL := ""
 	if run.OCROutputPath != "" {
 		if b, err := os.ReadFile(run.OCROutputPath); err == nil {
-			var result ocr.Result
-			if err := json.Unmarshal(b, &result); err != nil {
-				slog.WarnContext(r.Context(), "failed to parse OCR output for summary", "run_id", run.ID, "err", err)
-				var pretty bytes.Buffer
-				if json.Indent(&pretty, b, "", "  ") == nil {
-					ocrJSON = pretty.String()
-				} else {
-					ocrJSON = string(b)
-				}
+			var parsed ocr.Result
+			var ok bool
+			var raw string
+			summary, parsed, ok, raw = parseOCRRunOutput(b)
+			ocrJSON = raw
+			if ok {
+				ocrView = buildOCRResultView(&parsed)
 			} else {
-				summary = result.Summary
-				if pretty, err := json.MarshalIndent(&result, "", "  "); err == nil {
-					ocrJSON = string(pretty)
-				} else {
-					var pretty bytes.Buffer
-					if json.Indent(&pretty, b, "", "  ") == nil {
-						ocrJSON = pretty.String()
-					} else {
-						ocrJSON = string(b)
-					}
-				}
+				slog.WarnContext(r.Context(), "failed to parse OCR output for UI", "run_id", run.ID)
 			}
 		}
 	}
-	p := s.page(r, "page.runs")
-	p.Title = fmt.Sprintf("Run #%d", run.ID)
+	ctx := r.Context()
+	if rv, err := s.store.GetRepo(ctx, run.RepoID); err == nil {
+		if gh, err := s.store.GetGitHost(ctx, rv.GitHostID); err == nil {
+			prURL = FormatPullRequestURL(gh.WebBaseURL, gh.Kind, rv.Owner, rv.Name, run.PRNumber)
+		}
+	}
+	p := s.pageLayout(r, "page.runs", NavRuns)
+	p.Title = runPrimaryLabel(run)
 	render(w, "run_detail", struct {
 		page
 		Run         store.ReviewRun
 		SummaryView summaryView
 		OCRJSON     string
-	}{page: p, Run: run, SummaryView: buildSummaryView(p.L, summary), OCRJSON: ocrJSON})
+		OCRView     ocrResultView
+		PRURL       string
+		Breadcrumbs []breadcrumbItem
+	}{page: p, Run: run, SummaryView: buildSummaryView(p.L, summary), OCRJSON: ocrJSON, OCRView: ocrView, PRURL: prURL,
+		Breadcrumbs: []breadcrumbItem{
+			{Label: p.L.T("nav.runs"), Href: "/runs"},
+			{Label: run.RepoDisplay(), Href: ""},
+			{Label: fmt.Sprintf("#%d", run.PRNumber), Href: ""},
+		}})
 }
 
 func (s *Server) settingsForm(w http.ResponseWriter, r *http.Request) {
@@ -444,7 +468,7 @@ func (s *Server) settingsForm(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	opts, _ := s.llmPairOptionsWithCurrents(r.Context(), gs.EffectiveLLMRotation())
-	p := s.page(r, "page.settings")
+	p := s.pageLayout(r, "page.settings", NavSettings)
 	render(w, "settings", struct {
 		page
 		Settings    store.GlobalSettings
@@ -469,7 +493,7 @@ func (s *Server) settingsSave(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) about(w http.ResponseWriter, r *http.Request) {
-	p := s.page(r, "page.about")
+	p := s.pageLayout(r, "page.about", "")
 	unavailable := p.L.T("about.unavailable")
 	info := version.Collect(version.CollectOpts{
 		Context:     r.Context(),

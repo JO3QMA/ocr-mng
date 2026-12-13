@@ -191,3 +191,7 @@ func triggerLabel(loc i18n.Localizer, kind string) string {
 	}
 	return kind
 }
+
+func reviewRunWindowStart() time.Time {
+	return time.Now().Add(-24 * time.Hour).UTC()
+}
