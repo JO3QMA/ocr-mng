@@ -814,9 +814,13 @@ func (s *Server) renderLLMProviderForm(w http.ResponseWriter, r *http.Request, v
 	v.APIBaseURLRequired = v.Provider.Kind == "custom"
 	v.APIKeyRequired = v.KeyHintKey == "form.pat_required"
 	if v.Provider.ID != 0 {
+		label := strings.TrimSpace(v.Provider.Name)
+		if label == "" {
+			label = v.FormTitle
+		}
 		v.Breadcrumbs = []breadcrumbItem{
 			{Label: pge.L.T("page.llm_providers"), Href: "/llm-providers"},
-			{Label: v.Provider.Name, Href: ""},
+			{Label: label, Href: ""},
 		}
 	} else if v.FormTitleKey == "page.new_llm_provider" {
 		v.Breadcrumbs = []breadcrumbItem{

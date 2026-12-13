@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
-	"os"
 	"strconv"
 	"strings"
 
@@ -131,9 +130,9 @@ func (s *Server) dashboard(w http.ResponseWriter, r *http.Request) {
 	repos, _ := s.store.ListRepos(ctx)
 	hosts, _ := s.store.ListGitHosts(ctx)
 	runs, _ := s.store.ListReviewRuns(ctx, 0, 10)
-	failedRuns, _ := s.store.ListFailedReviewRuns(ctx, 10)
 	since := reviewRunWindowStart()
 	failed24h, _ := s.store.CountReviewRunsByStatusSince(ctx, "failed", since)
+	failedRuns, _ := s.store.ListFailedReviewRunsSince(ctx, since, 10)
 	p := s.pageLayout(r, "page.dashboard", NavDashboard)
 	render(w, "dashboard", struct {
 		page
@@ -195,11 +194,11 @@ func (s *Server) hostEdit(w http.ResponseWriter, r *http.Request) {
 func (s *Server) hostUpdate(w http.ResponseWriter, r *http.Request) {
 	id, _ := strconv.ParseInt(r.PathValue("id"), 10, 64)
 	h, pat, err := parseHostForm(r)
+	h.ID = id
 	if err != nil {
 		s.renderHostForm(w, r, h, err.Error(), fmt.Sprintf("/hosts/%d", id), "page.edit_host", "", false)
 		return
 	}
-	h.ID = id
 	if err := s.store.UpdateGitHost(r.Context(), h, pat, r.FormValue("clear_pat") == "on"); err != nil {
 		s.renderHostForm(w, r, h, err.Error(), fmt.Sprintf("/hosts/%d", id), "page.edit_host", "", false)
 		return
@@ -297,11 +296,11 @@ func (s *Server) repoUpdate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	repo, pat, repoURL, err := parseRepoForm(r, hosts)
+	repo.ID = id
 	if err != nil {
 		s.renderRepoForm(w, r, store.RepoView{Repo: repo}, hosts, nil, s.formErr(r, err), repoURL, fmt.Sprintf("/repos/%d", id), "page.edit_repo", true)
 		return
 	}
-	repo.ID = id
 	if err := s.store.UpdateRepo(r.Context(), repo, pat, r.FormValue("clear_pat") == "on"); err != nil {
 		s.renderRepoForm(w, r, store.RepoView{Repo: repo}, hosts, nil, err.Error(), repoURL, fmt.Sprintf("/repos/%d", id), "page.edit_repo", true)
 		return
@@ -457,21 +456,24 @@ func (s *Server) runDetail(w http.ResponseWriter, r *http.Request) {
 	var summary ocr.Summary
 	var ocrView ocrResultView
 	prURL := ""
+	ctx := r.Context()
+	loc := s.page(r, "page.runs").L
 	if run.OCROutputPath != "" {
-		if b, err := os.ReadFile(run.OCROutputPath); err == nil {
+		if b, readErr := readOCROutputLimited(run.OCROutputPath); readErr != nil {
+			slog.WarnContext(ctx, "failed to read OCR output for UI", "run_id", run.ID, "err", readErr)
+		} else {
 			var parsed ocr.Result
 			var ok bool
 			var raw string
 			summary, parsed, ok, raw = parseOCRRunOutput(b)
 			ocrJSON = raw
 			if ok {
-				ocrView = buildOCRResultView(&parsed)
+				ocrView = buildOCRResultView(loc, &parsed)
 			} else {
-				slog.WarnContext(r.Context(), "failed to parse OCR output for UI", "run_id", run.ID)
+				slog.WarnContext(ctx, "failed to parse OCR output for UI", "run_id", run.ID)
 			}
 		}
 	}
-	ctx := r.Context()
 	if rv, err := s.store.GetRepo(ctx, run.RepoID); err == nil {
 		if gh, err := s.store.GetGitHost(ctx, rv.GitHostID); err == nil {
 			prURL = FormatPullRequestURL(gh.WebBaseURL, gh.Kind, rv.Owner, rv.Name, run.PRNumber)
@@ -488,11 +490,7 @@ func (s *Server) runDetail(w http.ResponseWriter, r *http.Request) {
 		PRURL       string
 		Breadcrumbs []breadcrumbItem
 	}{page: p, Run: run, SummaryView: buildSummaryView(p.L, summary), OCRJSON: ocrJSON, OCRView: ocrView, PRURL: prURL,
-		Breadcrumbs: []breadcrumbItem{
-			{Label: p.L.T("nav.runs"), Href: "/runs"},
-			{Label: run.RepoDisplay(), Href: ""},
-			{Label: fmt.Sprintf("#%d", run.PRNumber), Href: ""},
-		}})
+		Breadcrumbs: runDetailBreadcrumbs(p.L, run)})
 }
 
 func (s *Server) settingsForm(w http.ResponseWriter, r *http.Request) {

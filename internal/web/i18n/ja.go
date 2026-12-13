@@ -13,6 +13,7 @@ var ja = map[string]string{
 	"nav.menu":          "メニュー",
 
 	"layout.skip_main": "メインコンテンツへ移動",
+	"breadcrumb.label": "現在位置",
 
 	"btn.save":                   "保存",
 	"btn.cancel":                 "キャンセル",
@@ -156,7 +157,8 @@ var ja = map[string]string{
 	"yes":                                     "はい",
 	"no":                                      "いいえ",
 
-	"common.required": "※必須",
+	"common.required":   "※必須",
+	"common.count_unit": "件",
 	"common.optional": "※任意",
 
 	"status.success": "成功",
@@ -214,6 +216,7 @@ var ja = map[string]string{
 	"form.remove_label":                    "レビュー成功後にトリガーラベルを外す",
 	"form.approve_zero_findings":           "指摘 0 件のとき Pull Request を Approve する",
 	"form.approve_zero_findings_hint":      "GitHub のみ。Gitea では無視されます。",
+	"form.behavior_options":                "動作オプション",
 	"form.enabled":                         "有効",
 	"form.llm_pair":                        "LLM プロバイダー / モデル",
 	"form.llm_rotation":                    "LLM Rotation Set",
@@ -269,6 +272,9 @@ var ja = map[string]string{
 	"run_detail.ocr_results":               "OCR結果",
 	"run_detail.raw_json":                  "生JSONを表示",
 	"run_detail.ocr_output":                "OCR結果",
+	"run_detail.line_single":               "行 %d",
+	"run_detail.line_range":                "行 %d–%d",
+	"run_detail.unknown_file":              "(不明なファイル %d)",
 	"run_detail.summary.files_reviewed":    "対象ファイル数",
 	"run_detail.summary.comments":          "指摘件数",
 	"run_detail.summary.total_tokens":      "トークン合計",

@@ -1724,7 +1724,7 @@ body:has(:modal) {
   margin-top: calc(8 / 16 * 1rem);
 }
 
-/* from breadcrumb/breadcrumb.css */
+/* from breadcrumb/breadcrumb.css — app renders ol.dads-breadcrumb without __list; see app.css .rm-breadcrumb */
 .dads-breadcrumb {
   display: flex;
   column-gap: calc(4 / 16 * 1rem);

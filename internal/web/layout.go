@@ -32,11 +32,8 @@ func (s *Server) withLayout(r *http.Request, p page, nav string) page {
 	if n, err := s.store.CountReviewRunsByStatusSince(ctx, "failed", since); err == nil {
 		p.FailedRuns24h = n
 	}
-	if n, err := s.store.CountReviewRunsByStatus(ctx, "running"); err == nil {
+	if n, err := s.store.CountReviewRunsByStatuses(ctx, "running", "pending"); err == nil {
 		p.RunningCount = n
-	}
-	if n, err := s.store.CountReviewRunsByStatus(ctx, "pending"); err == nil {
-		p.RunningCount += n
 	}
 	p.VersionFooter = version.ReviewManager()
 	return p
@@ -65,4 +62,15 @@ func runPrimaryLabel(run store.ReviewRun) string {
 
 func repoEditTitle(loc i18n.Localizer, owner, name string) string {
 	return fmt.Sprintf("%s/%s%s", owner, name, loc.T("repo.edit_title_suffix"))
+}
+
+func runDetailBreadcrumbs(loc i18n.Localizer, run store.ReviewRun) []breadcrumbItem {
+	crumbs := []breadcrumbItem{
+		{Label: loc.T("nav.runs"), Href: "/runs"},
+		{Label: run.RepoDisplay(), Href: ""},
+	}
+	if run.PRNumber > 0 {
+		crumbs = append(crumbs, breadcrumbItem{Label: fmt.Sprintf("#%d", run.PRNumber), Href: ""})
+	}
+	return crumbs
 }

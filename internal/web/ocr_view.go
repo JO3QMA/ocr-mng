@@ -3,13 +3,18 @@ package web
 import (
 	"bytes"
 	"encoding/json"
+	"fmt"
 	"html"
 	"html/template"
-	"strconv"
+	"io"
+	"os"
 	"strings"
 
 	"github.com/jo3qma/ocr-mng/internal/ocr"
+	"github.com/jo3qma/ocr-mng/internal/web/i18n"
 )
+
+const maxOCROutputBytes = 10 << 20 // 10 MiB
 
 type findingView struct {
 	Category    string
@@ -43,27 +48,32 @@ func severityChipAttrs(severity string) (style, color string) {
 	}
 }
 
-func formatLineLabel(start, end int) string {
+func formatLineLabel(loc i18n.Localizer, start, end int) string {
 	if start <= 0 {
 		return ""
 	}
 	if end <= 0 || end == start {
-		return strconv.Itoa(start) + "行目"
+		return fmt.Sprintf(loc.T("run_detail.line_single"), start)
 	}
-	return strconv.Itoa(start) + "–" + strconv.Itoa(end) + "行目"
+	return fmt.Sprintf(loc.T("run_detail.line_range"), start, end)
 }
 
-func buildOCRResultView(result *ocr.Result) ocrResultView {
+func filePathForComment(loc i18n.Localizer, path string, index int) string {
+	path = strings.TrimSpace(path)
+	if path != "" {
+		return path
+	}
+	return fmt.Sprintf(loc.T("run_detail.unknown_file"), index+1)
+}
+
+func buildOCRResultView(loc i18n.Localizer, result *ocr.Result) ocrResultView {
 	if result == nil {
 		return ocrResultView{}
 	}
 	byFile := map[string][]findingView{}
 	var order []string
-	for _, c := range result.Comments {
-		path := strings.TrimSpace(c.FilePath)
-		if path == "" {
-			path = "—"
-		}
+	for i, c := range result.Comments {
+		path := filePathForComment(loc, c.FilePath, i)
 		if _, ok := byFile[path]; !ok {
 			order = append(order, path)
 		}
@@ -77,7 +87,7 @@ func buildOCRResultView(result *ocr.Result) ocrResultView {
 			Severity:    strings.TrimSpace(c.Severity),
 			ChipStyle:   st,
 			ChipColor:   col,
-			LineLabel:   formatLineLabel(c.StartLine, end),
+			LineLabel:   formatLineLabel(loc, c.StartLine, end),
 			ContentHTML: template.HTML(html.EscapeString(strings.TrimSpace(c.Content))),
 		})
 	}
@@ -85,7 +95,7 @@ func buildOCRResultView(result *ocr.Result) ocrResultView {
 	for _, path := range order {
 		out = append(out, fileFindingsView{FilePath: path, Items: byFile[path]})
 	}
-	return ocrResultView{HasParsedOutput: true, FindingsByFile: out}
+	return ocrResultView{HasParsedOutput: len(out) > 0, FindingsByFile: out}
 }
 
 func parseOCRRunOutput(b []byte) (summary ocr.Summary, result ocr.Result, parsed bool, rawJSON string) {
@@ -102,15 +112,28 @@ func parseOCRRunOutput(b []byte) (summary ocr.Summary, result ocr.Result, parsed
 		return ocr.Summary{}, ocr.Result{}, false, rawJSON
 	}
 	summary = result.Summary
-	if pretty, err := json.MarshalIndent(&result, "", "  "); err == nil {
-		rawJSON = string(pretty)
+	var buf bytes.Buffer
+	if json.Indent(&buf, b, "", "  ") == nil {
+		rawJSON = buf.String()
 	} else {
-		var buf bytes.Buffer
-		if json.Indent(&buf, b, "", "  ") == nil {
-			rawJSON = buf.String()
-		} else {
-			rawJSON = string(b)
-		}
+		rawJSON = string(b)
 	}
 	return summary, result, true, rawJSON
+}
+
+func readOCROutputLimited(path string) ([]byte, error) {
+	f, err := os.Open(path)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = f.Close() }()
+	limited := io.LimitReader(f, maxOCROutputBytes+1)
+	b, err := io.ReadAll(limited)
+	if err != nil {
+		return nil, err
+	}
+	if len(b) > maxOCROutputBytes {
+		return nil, fmt.Errorf("ocr output file too large")
+	}
+	return b, nil
 }

@@ -13,6 +13,7 @@ var en = map[string]string{
 	"nav.menu":          "Menu",
 
 	"layout.skip_main": "Skip to main content",
+	"breadcrumb.label": "Breadcrumb",
 
 	"btn.save":                   "Save",
 	"btn.cancel":                 "Cancel",
@@ -156,8 +157,9 @@ var en = map[string]string{
 	"yes":                                     "yes",
 	"no":                                      "no",
 
-	"common.required": "Required",
-	"common.optional": "Optional",
+	"common.required":   "Required",
+	"common.optional":   "Optional",
+	"common.count_unit": " items",
 
 	"status.success": "Success",
 	"status.failed":  "Failed",
@@ -214,6 +216,7 @@ var en = map[string]string{
 	"form.remove_label":                    "Remove trigger label after successful review",
 	"form.approve_zero_findings":           "Approve pull request when there are zero findings",
 	"form.approve_zero_findings_hint":      "GitHub only. Ignored for Gitea.",
+	"form.behavior_options":                "Behavior options",
 	"form.enabled":                         "Enabled",
 	"form.llm_pair":                        "LLM provider / model",
 	"form.llm_rotation":                    "LLM Rotation Set",
@@ -269,6 +272,9 @@ var en = map[string]string{
 	"run_detail.ocr_results":               "OCR results",
 	"run_detail.raw_json":                  "Show raw JSON",
 	"run_detail.ocr_output":                "OCR results",
+	"run_detail.line_single":               "Line %d",
+	"run_detail.line_range":                "Lines %d–%d",
+	"run_detail.unknown_file":              "(unknown file %d)",
 	"run_detail.summary.files_reviewed":    "Files in scope",
 	"run_detail.summary.comments":          "Comments",
 	"run_detail.summary.total_tokens":      "Total tokens",

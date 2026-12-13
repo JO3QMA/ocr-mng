@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/jo3qma/ocr-mng/internal/ocr"
+	"github.com/jo3qma/ocr-mng/internal/web/i18n"
 )
 
 func TestBuildOCRResultView_groupsByFile(t *testing.T) {
@@ -13,7 +14,8 @@ func TestBuildOCRResultView_groupsByFile(t *testing.T) {
 			{FilePath: "a.go", Content: "one", Severity: "low", StartLine: 1, EndLine: 3},
 		},
 	}
-	v := buildOCRResultView(&result)
+	loc := i18n.New("ja")
+	v := buildOCRResultView(loc, &result)
 	if !v.HasParsedOutput || len(v.FindingsByFile) != 2 {
 		t.Fatalf("FindingsByFile = %#v", v.FindingsByFile)
 	}

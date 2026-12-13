@@ -1,6 +1,6 @@
 {{define "nav_items"}}
 <li class="dads-horizontal-menu__item"><a class="dads-horizontal-menu__item-inner" href="/"{{if eq $.NavActive "dashboard"}} aria-current="page"{{end}}><span class="dads-horizontal-menu__label">{{$.L.T "nav.dashboard"}}</span></a></li>
-<li class="dads-horizontal-menu__item"><a class="dads-horizontal-menu__item-inner" href="/runs"{{if eq $.NavActive "runs"}} aria-current="page"{{end}}><span class="dads-horizontal-menu__label">{{$.L.T "nav.runs"}}</span>{{if ge $.FailedRuns24h 1}}<span class="dads-chip-label" data-style="filled-2" data-color="red"><span class="dads-u-visually-hidden">{{$.L.T "status.failed"}}</span>{{$.FailedRuns24h}}<span class="dads-u-visually-hidden">件</span></span>{{end}}</a></li>
+<li class="dads-horizontal-menu__item"><a class="dads-horizontal-menu__item-inner" href="/runs"{{if eq $.NavActive "runs"}} aria-current="page"{{end}}><span class="dads-horizontal-menu__label">{{$.L.T "nav.runs"}}</span>{{if ge $.FailedRuns24h 1}}<span class="dads-chip-label" data-style="filled-2" data-color="red"><span class="dads-u-visually-hidden">{{$.L.T "status.failed"}}</span>{{$.FailedRuns24h}}<span class="dads-u-visually-hidden">{{$.L.T "common.count_unit"}}</span></span>{{end}}</a></li>
 <li class="dads-horizontal-menu__item"><a class="dads-horizontal-menu__item-inner" href="/repos"{{if eq $.NavActive "repos"}} aria-current="page"{{end}}><span class="dads-horizontal-menu__label">{{$.L.T "nav.repos"}}</span></a></li>
 <li class="dads-horizontal-menu__item"><a class="dads-horizontal-menu__item-inner" href="/hosts"{{if eq $.NavActive "hosts"}} aria-current="page"{{end}}><span class="dads-horizontal-menu__label">{{$.L.T "nav.hosts"}}</span></a></li>
 <li class="dads-horizontal-menu__item"><a class="dads-horizontal-menu__item-inner" href="/llm-providers"{{if eq $.NavActive "llm"}} aria-current="page"{{end}}><span class="dads-horizontal-menu__label">{{$.L.T "nav.llm_providers"}}</span></a></li>
@@ -9,7 +9,7 @@
 
 {{define "drawer_nav_items"}}
 <li><a class="dads-menu-list__item" href="/" data-type="standard" data-size="regular"{{if eq $.NavActive "dashboard"}} data-current aria-current="page"{{end}}><span class="dads-menu-list__label">{{$.L.T "nav.dashboard"}}</span></a></li>
-<li><a class="dads-menu-list__item" href="/runs" data-type="standard" data-size="regular"{{if eq $.NavActive "runs"}} data-current aria-current="page"{{end}}><span class="dads-menu-list__label">{{$.L.T "nav.runs"}}</span>{{if ge $.FailedRuns24h 1}}<span class="dads-chip-label" data-style="filled-2" data-color="red"><span class="dads-u-visually-hidden">{{$.L.T "status.failed"}}</span>{{$.FailedRuns24h}}<span class="dads-u-visually-hidden">件</span></span>{{end}}</a></li>
+<li><a class="dads-menu-list__item" href="/runs" data-type="standard" data-size="regular"{{if eq $.NavActive "runs"}} data-current aria-current="page"{{end}}><span class="dads-menu-list__label">{{$.L.T "nav.runs"}}</span>{{if ge $.FailedRuns24h 1}}<span class="dads-chip-label" data-style="filled-2" data-color="red"><span class="dads-u-visually-hidden">{{$.L.T "status.failed"}}</span>{{$.FailedRuns24h}}<span class="dads-u-visually-hidden">{{$.L.T "common.count_unit"}}</span></span>{{end}}</a></li>
 <li><a class="dads-menu-list__item" href="/repos" data-type="standard" data-size="regular"{{if eq $.NavActive "repos"}} data-current aria-current="page"{{end}}><span class="dads-menu-list__label">{{$.L.T "nav.repos"}}</span></a></li>
 <li><a class="dads-menu-list__item" href="/hosts" data-type="standard" data-size="regular"{{if eq $.NavActive "hosts"}} data-current aria-current="page"{{end}}><span class="dads-menu-list__label">{{$.L.T "nav.hosts"}}</span></a></li>
 <li><a class="dads-menu-list__item" href="/llm-providers" data-type="standard" data-size="regular"{{if eq $.NavActive "llm"}} data-current aria-current="page"{{end}}><span class="dads-menu-list__label">{{$.L.T "nav.llm_providers"}}</span></a></li>
@@ -68,7 +68,7 @@ var closeBtn=document.getElementById("rm-nav-close");
 var dlg=document.getElementById("rm-nav-drawer");
 if(!openBtn||!dlg)return;
 var lastFocus=null;
-function openMenu(){lastFocus=document.activeElement;dlg.showModal();openBtn.setAttribute("aria-expanded","true");if(closeBtn)closeBtn.focus();}
+function openMenu(){if(dlg.open)return;lastFocus=document.activeElement;dlg.showModal();openBtn.setAttribute("aria-expanded","true");if(closeBtn)closeBtn.focus();}
 function closeMenu(){dlg.close();openBtn.setAttribute("aria-expanded","false");if(lastFocus&&lastFocus.focus)lastFocus.focus();}
 openBtn.addEventListener("click",openMenu);
 if(closeBtn)closeBtn.addEventListener("click",closeMenu);
@@ -107,7 +107,7 @@ dlg.querySelectorAll("a").forEach(function(a){a.addEventListener("click",functio
 
 {{define "breadcrumb_nav"}}
 {{if .Breadcrumbs}}
-<nav class="rm-breadcrumb" aria-label="breadcrumb">
+<nav class="rm-breadcrumb" aria-label="{{.L.T "breadcrumb.label"}}">
 <ol class="dads-breadcrumb">
 {{range $i, $c := .Breadcrumbs}}
 {{if $i}}<li class="dads-breadcrumb__sep" aria-hidden="true"><span class="dads-breadcrumb__separator">{{template "breadcrumb_sep_icon"}}</span></li>{{end}}
@@ -245,17 +245,17 @@ sync();
 <div class="rm-pagehead">
 <div class="dads-heading" data-size="32"><h1>{{.L.T "page.dashboard"}}</h1></div>
 </div>
-{{if .FailedRuns}}
+{{if gt .Failed24h 0}}
 <div class="dads-notification-banner rm-notification-banner" data-style="color-chip" data-type="error" role="alert">
 <h2 class="dads-notification-banner__heading">
 {{template "notification_error_icon" .}}
-<span class="dads-notification-banner__heading-text">{{printf (.L.T "dashboard.failed_banner_title") (len .FailedRuns)}}</span>
+<span class="dads-notification-banner__heading-text">{{printf (.L.T "dashboard.failed_banner_title") .Failed24h}}</span>
 </h2>
 <div class="dads-notification-banner__body">
 {{range .FailedRuns}}
 <div class="dashboard-failed-item">
 <p class="dashboard-failed-item__text"><a class="dads-link" href="/runs/{{.ID}}">{{runPrimaryLabel .}}</a>{{if .ErrorMessage}} — {{.ErrorMessage}}{{end}}</p>
-<div class="dads-notification-banner__actions dashboard-failed-item__actions">
+<div class="dashboard-failed-item__actions">
 <form method="post" action="/repos/{{.RepoID}}/review" class="rm-inline-action">
 <input type="hidden" name="pr_number" value="{{.PRNumber}}">
 <button type="submit" class="dads-button" data-type="outline" data-size="sm">{{$.L.T "btn.retry"}}</button>
@@ -622,7 +622,7 @@ none.addEventListener("click",function(e){e.preventDefault();boxes().forEach(fun
 </select><svg class="dads-select__chevron" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 17L3 8L4 7L12 15L20 7L21 8L12 17Z" fill="currentcolor"/></svg></span></span></div>
 </div>
 <fieldset class="rm-fieldset">
-<legend class="dads-u-visually-hidden">{{.L.T "form.enabled"}}</legend>
+<legend class="dads-u-visually-hidden">{{.L.T "form.behavior_options"}}</legend>
 <label class="dads-checkbox" data-size="sm" for="repo-remove-label"><span class="dads-checkbox__checkbox"><input id="repo-remove-label" class="dads-checkbox__input" type="checkbox" name="remove_label_after_review" {{checked .Repo.RemoveLabelAfterReview}}></span><span class="dads-checkbox__label">{{.L.T "form.remove_label"}}</span></label>
 <label class="dads-checkbox" data-size="sm" for="repo-approve-zero"><span class="dads-checkbox__checkbox"><input id="repo-approve-zero" class="dads-checkbox__input" type="checkbox" name="approve_on_zero_findings" {{checked .Repo.ApproveOnZeroFindings}}></span><span class="dads-checkbox__label">{{.L.T "form.approve_zero_findings"}}</span></label>
 <p id="repo-approve-zero-hint" class="rm-hint">{{.L.T "form.approve_zero_findings_hint"}}</p>
@@ -673,7 +673,9 @@ none.addEventListener("click",function(e){e.preventDefault();boxes().forEach(fun
 {{if .ShowClearPAT}}<label class="dads-checkbox" data-size="sm" for="repo-clear-pat"><span class="dads-checkbox__checkbox"><input id="repo-clear-pat" class="dads-checkbox__input" type="checkbox" name="clear_pat"></span><span class="dads-checkbox__label">{{.L.T "form.clear_repo_pat"}}</span></label>{{end}}
 </div>
 <div class="rm-bar"><button type="submit" class="dads-button" data-type="solid-fill" data-size="md">{{.L.T "btn.save"}}</button> <a class="dads-button" data-type="outline" data-size="md" href="/repos">{{.L.T "btn.cancel"}}</a></div>
+</form>
 {{if .ShowDeleteZone}}
+<div class="rm-form">
 <div class="rm-card rm-danger">
 <h2>{{.L.T "repo.danger_zone"}}</h2>
 <p>{{.L.T "repo.delete_scope_remote"}}</p>
@@ -724,8 +726,8 @@ if(input){input.addEventListener("input",sync);}
 })();
 </script>
 </div>
+</div>
 {{end}}
-</form>
 {{template "llm_rotation_script" .}}
 {{template "foot" .}}
 {{end}}
