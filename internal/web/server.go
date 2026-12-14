@@ -365,7 +365,7 @@ func (s *Server) renderRepoFormEx(w http.ResponseWriter, r *http.Request, repo s
 	open := openDeleteDialog || deleteDialogFlag == "1" || deleteDialogErr != ""
 	missingToken := false
 	if repo.ID > 0 && repo.TriggerLabel == store.AutoTrigger {
-		if ready, err := s.store.HasToken(r.Context(), repo.ID); err == nil && !ready {
+		if ready, err := s.store.HasToken(r.Context(), repo.ID); err != nil || !ready {
 			missingToken = true
 		}
 	}

@@ -3,6 +3,7 @@ package review
 import (
 	"context"
 	"crypto/sha256"
+	"encoding/hex"
 	"fmt"
 	"strings"
 
@@ -24,7 +25,8 @@ func filterNew(comments []ocr.Comment, previous []string) ([]ocr.Comment, []stri
 		if anchor == "" {
 			anchor = fmt.Sprint(c.StartLine, "-", c.EndLine)
 		}
-		key := fmt.Sprintf("%x", sha256.Sum256([]byte(strings.Join([]string{c.FilePath, anchor, c.Category, norm}, "\x00"))))
+		loc := fmt.Sprintf("%s:%d-%d", anchor, c.StartLine, c.EndLine)
+		key := fmt.Sprintf("%x", sha256.Sum256([]byte(strings.Join([]string{c.FilePath, loc, c.Category, norm}, "\x00"))))
 		if !seen[key] {
 			fresh = append(fresh, c)
 			previous = append(previous, key)
@@ -45,6 +47,14 @@ func autoReviewKindLabel(lang string, incremental bool) string {
 		return "Incremental review"
 	}
 	return "Full review"
+}
+
+func formatRangeEndpoint(ref string) string {
+	ref = strings.TrimSpace(ref)
+	if _, err := hex.DecodeString(ref); err == nil && (len(ref) == 40 || len(ref) == 64) && len(ref) > 10 {
+		return ref[:10]
+	}
+	return ref
 }
 
 func autoNoNewIssuesMessage(lang string) string {
@@ -78,11 +88,17 @@ func (e *Engine) publishAuto(ctx context.Context, client *githost.Client, pat st
 			result.Message = autoNoNewIssuesMessage(lang)
 		}
 		body := AsSingleComment(result, CommentFormat{Lang: lang, HostKind: repo.HostKind})
-		body += fmt.Sprintf("\n\n%s · `%.10s` → `%.10s`", autoReviewKindLabel(lang, incremental), from, run.HeadSHA)
+		body += fmt.Sprintf("\n\n%s · `%s` → `%s`", autoReviewKindLabel(lang, incremental), formatRangeEndpoint(from), formatRangeEndpoint(run.HeadSHA))
 		run.CommentURL, err = client.CreateIssueComment(ctx, pat, repo.Owner, repo.Name, run.PRNumber, body)
 		if err != nil {
 			return err
 		}
 	}
-	return e.store.SaveAutoSuccess(ctx, *run, keys)
+	if err := e.store.SaveAutoSuccess(ctx, *run, keys); err != nil {
+		if run.CommentURL != "" {
+			return fmt.Errorf("comment posted but auto state save failed: %w", err)
+		}
+		return err
+	}
+	return nil
 }

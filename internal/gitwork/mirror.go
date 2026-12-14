@@ -56,8 +56,17 @@ func Prepare(ctx context.Context, mirrorsRoot, worktreesRoot, cloneURL, pat stri
 			return Workspace{}, fmt.Errorf("worktree add (retry after clear): %w (original: %v)", err2, err)
 		}
 	}
-	// A mirror already has all remote heads. Pin the base to this fetch.
-	if err := runGit(ctx, mirrorDir, "update-ref", "refs/remotes/origin/"+baseRef, "refs/heads/"+baseRef); err != nil {
+	baseRef = strings.TrimSpace(baseRef)
+	if baseRef == "" {
+		clearWorktree(ctx, mirrorDir, worktreeDir)
+		return Workspace{}, fmt.Errorf("missing base ref")
+	}
+	baseSHA, err := gitOutput(ctx, mirrorDir, "rev-parse", "--verify", "refs/heads/"+baseRef)
+	if err != nil {
+		clearWorktree(ctx, mirrorDir, worktreeDir)
+		return Workspace{}, fmt.Errorf("resolve base: %w", err)
+	}
+	if err := runGit(ctx, mirrorDir, "update-ref", "refs/remotes/origin/"+baseRef, strings.TrimSpace(string(baseSHA))); err != nil {
 		clearWorktree(ctx, mirrorDir, worktreeDir)
 		return Workspace{}, fmt.Errorf("resolve base: %w", err)
 	}
@@ -101,6 +110,19 @@ func FromRef(baseRef string) string {
 	return "origin/" + baseRef
 }
 
+func gitOutput(ctx context.Context, dir string, args ...string) ([]byte, error) {
+	cmd := exec.CommandContext(ctx, "git", args...)
+	if dir != "" {
+		cmd.Dir = dir
+	}
+	cmd.Env = append(os.Environ(), "GIT_TERMINAL_PROMPT=0")
+	out, err := cmd.CombinedOutput()
+	if err != nil {
+		return nil, fmt.Errorf("%s: %s", err, strings.TrimSpace(string(out)))
+	}
+	return out, nil
+}
+
 func runGit(ctx context.Context, dir string, args ...string) error {
 	return runRemote(ctx, dir, "", "", args...)
 }
@@ -114,8 +136,8 @@ func runRemote(ctx context.Context, dir, remote, pat string, args ...string) err
 	// Keep the token out of argv and the persistent mirror config.
 	if pat != "" {
 		u, err := url.Parse(remote)
-		if err != nil || u.Scheme != "https" || u.Host == "" || u.User != nil {
-			return fmt.Errorf("expected HTTPS clone URL without credentials")
+		if err != nil || (u.Scheme != "https" && u.Scheme != "http") || u.Host == "" || u.User != nil {
+			return fmt.Errorf("expected HTTP(S) clone URL without credentials")
 		}
 		auth := base64.StdEncoding.EncodeToString([]byte("oauth2:" + pat))
 		cmd.Env = append(cmd.Env, "GIT_CONFIG_COUNT=2", "GIT_CONFIG_KEY_0=http."+remote+".extraHeader", "GIT_CONFIG_VALUE_0=Authorization: Basic "+auth,

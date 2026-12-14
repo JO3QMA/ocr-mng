@@ -212,9 +212,11 @@ func (e *Engine) pollAll(ctx context.Context) {
 			ready, err := e.store.HasToken(ctx, repo.ID)
 			if err != nil {
 				e.log.Warn("check credentials", "repo_id", repo.ID, "error", err)
+				_ = e.store.MarkRepoPolled(ctx, repo.ID, now)
 				continue
 			}
 			if !ready {
+				_ = e.store.MarkRepoPolled(ctx, repo.ID, now)
 				continue
 			}
 		}
@@ -476,7 +478,8 @@ func (e *Engine) executeReview(ctx context.Context, repo store.RepoView, client 
 			return ocrErr
 		}
 		if result.Failed() || result.HasReviewWarnings() || len(raw) == 0 || (result.Summary.BudgetExceeded != nil && *result.Summary.BudgetExceeded) {
-			return fmt.Errorf("incomplete automatic review; check run output before retrying")
+			return fmt.Errorf("incomplete automatic review (status=%q warnings=%d raw=%d): check run output before retrying",
+				result.Status, len(result.Warnings.Actionable()), len(raw))
 		}
 		return e.publishAuto(ctx, client, pat, repo, run, state, fromRef, result, reviewLang)
 	}

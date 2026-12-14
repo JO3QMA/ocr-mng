@@ -12,11 +12,15 @@ func TestFilterPublished(t *testing.T) {
 	if len(got) != 1 {
 		t.Fatal(got)
 	}
-	c.StartLine = 12
-	next := c
-	next.Content = "different issue"
-	got, _ = filterNew([]ocr.Comment{c, next}, seen)
+	next := ocr.Comment{FilePath: "f", Content: "different issue", ExistingCode: "code", StartLine: 12}
+	got, _ = filterNew([]ocr.Comment{next}, seen)
 	if len(got) != 1 || got[0].Content != next.Content {
+		t.Fatal(got)
+	}
+	sameAnchor := ocr.Comment{FilePath: "f", ExistingCode: "snippet", StartLine: 1, Content: "a"}
+	otherLine := ocr.Comment{FilePath: "f", ExistingCode: "snippet", StartLine: 9, Content: "b"}
+	got, _ = filterNew([]ocr.Comment{sameAnchor, otherLine}, nil)
+	if len(got) != 2 {
 		t.Fatal(got)
 	}
 }
