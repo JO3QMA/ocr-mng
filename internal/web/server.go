@@ -30,6 +30,11 @@ type page struct {
 	Lang  string
 	L     i18n.Localizer
 
+	FlashType     string
+	FlashTitle    string
+	FlashTitleKey string
+	FlashBody     string
+
 	NavActive     string
 	FailedRuns24h int
 	RunningCount  int
@@ -60,6 +65,7 @@ func (s *Server) page(r *http.Request, titleKey string) page {
 	} else if fk != "" {
 		p.Flash = loc.T("flash." + fk)
 	}
+	applyFlashBanner(&p, fk)
 	return p
 }
 
@@ -440,11 +446,29 @@ func (s *Server) repoManualReview(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) runsList(w http.ResponseWriter, r *http.Request) {
-	runs, _ := s.store.ListReviewRuns(r.Context(), 0, 100)
+	ctx := r.Context()
+	q := parseRunsListQuery(r)
+	opts := runsListStoreOpts(q)
+	total, err := s.store.CountReviewRunsFiltered(ctx, opts)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+	pageNum := clampRunsPage(q.Page, total)
+	offset := (pageNum - 1) * runsPageSize
+	runs, err := s.store.ListReviewRunsFiltered(ctx, opts, runsPageSize, offset)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+	q.Page = pageNum
+	repos, _ := s.store.ListRepos(ctx)
+	listView := buildRunsListView(q, total, repos)
 	render(w, "runs", struct {
 		page
-		Runs []store.ReviewRun
-	}{page: s.pageLayout(r, "page.runs", NavRuns), Runs: runs})
+		Runs     []store.ReviewRun
+		ListView runsListView
+	}{page: s.pageLayout(r, "page.runs", NavRuns), Runs: runs, ListView: listView})
 }
 
 func (s *Server) runDetail(w http.ResponseWriter, r *http.Request) {

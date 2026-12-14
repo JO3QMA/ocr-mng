@@ -364,8 +364,9 @@ func TestRenderRunsLLMColumn(t *testing.T) {
 	rec := httptest.NewRecorder()
 	render(rec, "runs", struct {
 		page
-		Runs []store.ReviewRun
-	}{page: testPage(), Runs: runs})
+		Runs     []store.ReviewRun
+		ListView runsListView
+	}{page: testPage(), Runs: runs, ListView: runsListView{Filter: runsListQuery{}, Page: 1, TotalPages: 1}})
 	body := rec.Body.String()
 	if rec.Code != 200 {
 		t.Fatalf("status %d body %q", rec.Code, body)

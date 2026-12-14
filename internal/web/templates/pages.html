@@ -1,6 +1,6 @@
 {{define "nav_items"}}
 <li class="dads-horizontal-menu__item"><a class="dads-horizontal-menu__item-inner" href="/"{{if eq $.NavActive "dashboard"}} aria-current="page"{{end}}><span class="dads-horizontal-menu__label">{{$.L.T "nav.dashboard"}}</span></a></li>
-<li class="dads-horizontal-menu__item"><a class="dads-horizontal-menu__item-inner" href="/runs"{{if eq $.NavActive "runs"}} aria-current="page"{{end}}><span class="dads-horizontal-menu__label">{{$.L.T "nav.runs"}}</span>{{if ge $.FailedRuns24h 1}}<span class="dads-chip-label" data-style="filled-2" data-color="red"><span class="dads-u-visually-hidden">{{$.L.T "status.failed"}}</span>{{$.FailedRuns24h}}<span class="dads-u-visually-hidden">{{$.L.T "common.count_unit"}}</span></span>{{end}}</a></li>
+<li class="dads-horizontal-menu__item"><a class="dads-horizontal-menu__item-inner" href="{{runsNavHref $.FailedRuns24h}}"{{if eq $.NavActive "runs"}} aria-current="page"{{end}}><span class="dads-horizontal-menu__label">{{$.L.T "nav.runs"}}</span>{{if ge $.FailedRuns24h 1}}<span class="dads-chip-label" data-style="filled-2" data-color="red"><span class="dads-u-visually-hidden">{{$.L.T "status.failed"}}</span>{{$.FailedRuns24h}}<span class="dads-u-visually-hidden">{{$.L.T "common.count_unit"}}</span></span>{{end}}</a></li>
 <li class="dads-horizontal-menu__item"><a class="dads-horizontal-menu__item-inner" href="/repos"{{if eq $.NavActive "repos"}} aria-current="page"{{end}}><span class="dads-horizontal-menu__label">{{$.L.T "nav.repos"}}</span></a></li>
 <li class="dads-horizontal-menu__item"><a class="dads-horizontal-menu__item-inner" href="/hosts"{{if eq $.NavActive "hosts"}} aria-current="page"{{end}}><span class="dads-horizontal-menu__label">{{$.L.T "nav.hosts"}}</span></a></li>
 <li class="dads-horizontal-menu__item"><a class="dads-horizontal-menu__item-inner" href="/llm-providers"{{if eq $.NavActive "llm"}} aria-current="page"{{end}}><span class="dads-horizontal-menu__label">{{$.L.T "nav.llm_providers"}}</span></a></li>
@@ -9,7 +9,7 @@
 
 {{define "drawer_nav_items"}}
 <li><a class="dads-menu-list__item" href="/" data-type="standard" data-size="regular"{{if eq $.NavActive "dashboard"}} data-current aria-current="page"{{end}}><span class="dads-menu-list__label">{{$.L.T "nav.dashboard"}}</span></a></li>
-<li><a class="dads-menu-list__item" href="/runs" data-type="standard" data-size="regular"{{if eq $.NavActive "runs"}} data-current aria-current="page"{{end}}><span class="dads-menu-list__label">{{$.L.T "nav.runs"}}</span>{{if ge $.FailedRuns24h 1}}<span class="dads-chip-label" data-style="filled-2" data-color="red"><span class="dads-u-visually-hidden">{{$.L.T "status.failed"}}</span>{{$.FailedRuns24h}}<span class="dads-u-visually-hidden">{{$.L.T "common.count_unit"}}</span></span>{{end}}</a></li>
+<li><a class="dads-menu-list__item" href="{{runsNavHref $.FailedRuns24h}}" data-type="standard" data-size="regular"{{if eq $.NavActive "runs"}} data-current aria-current="page"{{end}}><span class="dads-menu-list__label">{{$.L.T "nav.runs"}}</span>{{if ge $.FailedRuns24h 1}}<span class="dads-chip-label" data-style="filled-2" data-color="red"><span class="dads-u-visually-hidden">{{$.L.T "status.failed"}}</span>{{$.FailedRuns24h}}<span class="dads-u-visually-hidden">{{$.L.T "common.count_unit"}}</span></span>{{end}}</a></li>
 <li><a class="dads-menu-list__item" href="/repos" data-type="standard" data-size="regular"{{if eq $.NavActive "repos"}} data-current aria-current="page"{{end}}><span class="dads-menu-list__label">{{$.L.T "nav.repos"}}</span></a></li>
 <li><a class="dads-menu-list__item" href="/hosts" data-type="standard" data-size="regular"{{if eq $.NavActive "hosts"}} data-current aria-current="page"{{end}}><span class="dads-menu-list__label">{{$.L.T "nav.hosts"}}</span></a></li>
 <li><a class="dads-menu-list__item" href="/llm-providers" data-type="standard" data-size="regular"{{if eq $.NavActive "llm"}} data-current aria-current="page"{{end}}><span class="dads-menu-list__label">{{$.L.T "nav.llm_providers"}}</span></a></li>
@@ -97,8 +97,31 @@ dlg.querySelectorAll("a").forEach(function(a){a.addEventListener("click",functio
 <span class="dads-chip-label" data-style="filled-1" data-color="{{statusChipColor .}}">{{statusLabel .}}</span>
 {{end}}
 
+{{define "notification_success_icon"}}
+<svg class="dads-notification-banner__icon" width="24" height="24" viewBox="0 0 24 24" role="img" aria-label="{{.L.T "flash.banner.success"}}">
+<circle cx="12" cy="12" r="10" fill="currentcolor"/>
+<path d="m17.6 9.6-7 7-4.3-4.3L7.7 11l2.9 2.9 5.7-5.6 1.3 1.4Z" fill="Canvas"/>
+</svg>
+{{end}}
+
+{{define "notification_warning_icon"}}
+<svg class="dads-notification-banner__icon" width="24" height="24" viewBox="0 0 24 24" role="img" aria-label="{{.L.T "flash.banner.warning"}}">
+<path d="M1 21 12 2l11 19H1Z" fill="currentcolor"/>
+<path d="M13 15h-2v-5h2v5Z" fill="Canvas"/>
+<path d="M11 17h2v2h-2v-2Z" fill="Canvas"/>
+</svg>
+{{end}}
+
 {{define "flash"}}
-{{if .Flash}}<div class="rm-flash">{{.Flash}}</div>{{end}}
+{{if .FlashBody}}
+<div class="dads-notification-banner rm-notification-banner" data-style="color-chip" data-type="{{.FlashType}}" role="{{if or (eq .FlashType "error") (eq .FlashType "warning")}}alert{{else}}status{{end}}">
+<h2 class="dads-notification-banner__heading">
+{{if eq .FlashType "success"}}{{template "notification_success_icon" .}}{{else if eq .FlashType "warning"}}{{template "notification_warning_icon" .}}{{else}}{{template "notification_error_icon" .}}{{end}}
+<span class="dads-notification-banner__heading-text">{{.FlashTitle}}</span>
+</h2>
+<div class="dads-notification-banner__body"><p>{{.FlashBody}}</p></div>
+</div>
+{{end}}
 {{end}}
 
 {{define "breadcrumb_sep_icon"}}
@@ -217,6 +240,60 @@ sync();
 </script>
 {{end}}
 
+{{define "form_err_banner"}}
+{{if .ErrMsg}}
+<div class="dads-notification-banner rm-notification-banner" data-style="color-chip" data-type="error" role="alert">
+<h2 class="dads-notification-banner__heading">
+{{template "notification_error_icon" .}}
+<span class="dads-notification-banner__heading-text">{{.L.T "flash.banner.error"}}</span>
+</h2>
+<div class="dads-notification-banner__body"><p>{{.ErrMsg}}</p></div>
+</div>
+{{end}}
+{{end}}
+
+{{define "runs_filters"}}
+<form class="rm-runs-filters" method="get" action="/runs">
+{{if .ListView.Filter.Since}}<input type="hidden" name="since" value="{{.ListView.Filter.Since}}">{{end}}
+<div class="dads-form-control-label" data-size="md">
+<label class="dads-form-control-label__label" for="runs-filter-status">{{.L.T "runs.filter.status"}}</label>
+<div class="dads-form-control-label__field"><span class="rm-w-m dads-select"><span class="dads-select__control">
+<select class="dads-select__select" data-size="md" id="runs-filter-status" name="status">
+<option value="all" {{if eq .ListView.Filter.Status ""}}selected{{end}}>{{.L.T "runs.filter.all"}}</option>
+<option value="success" {{if eq .ListView.Filter.Status "success"}}selected{{end}}>{{statusLabel "success"}}</option>
+<option value="failed" {{if eq .ListView.Filter.Status "failed"}}selected{{end}}>{{statusLabel "failed"}}</option>
+<option value="running" {{if eq .ListView.Filter.Status "running"}}selected{{end}}>{{statusLabel "running"}}</option>
+<option value="pending" {{if eq .ListView.Filter.Status "pending"}}selected{{end}}>{{statusLabel "pending"}}</option>
+</select><svg class="dads-select__chevron" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 17L3 8L4 7L12 15L20 7L21 8L12 17Z" fill="currentcolor"/></svg></span></span></div>
+</div>
+<div class="dads-form-control-label" data-size="md">
+<label class="dads-form-control-label__label" for="runs-filter-repo">{{.L.T "runs.filter.repo"}}</label>
+<div class="dads-form-control-label__field"><span class="rm-w-m dads-select"><span class="dads-select__control">
+<select class="dads-select__select" data-size="md" id="runs-filter-repo" name="repo">
+<option value="" {{if eq .ListView.Filter.RepoID 0}}selected{{end}}>{{.L.T "runs.filter.all"}}</option>
+{{range .ListView.RepoOptions}}<option value="{{.ID}}" {{if eq $.ListView.Filter.RepoID .ID}}selected{{end}}>{{.Label}}</option>{{end}}
+</select><svg class="dads-select__chevron" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 17L3 8L4 7L12 15L20 7L21 8L12 17Z" fill="currentcolor"/></svg></span></span></div>
+</div>
+<button type="submit" class="dads-button" data-type="outline" data-size="md">{{.L.T "runs.filter.apply"}}</button>
+</form>
+{{end}}
+
+{{define "runs_pagination"}}
+{{if .ListView.ShowPager}}
+<nav class="dads-page-navigation dads-pagination" aria-label="{{.L.T "runs.page_nav_label"}}">
+{{if .ListView.PrevURL}}<a class="dads-button" href="{{.ListView.PrevURL}}" data-type="text" data-size="md" data-control="prev">
+<svg class="dads-button__icon" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="m7.9 12 8-8-1.4-1.4L5.1 12l9.4 9.4 1.4-1.4z" fill="currentcolor"/></svg>
+{{.L.T "runs.prev_page"}}
+</a>{{end}}
+<span class="dads-page-navigation__counter">{{.ListView.Page}} / {{.ListView.TotalPages}}</span>
+{{if .ListView.NextURL}}<a class="dads-button" href="{{.ListView.NextURL}}" data-type="text" data-size="md" data-control="next">
+{{.L.T "runs.next_page"}}
+<svg class="dads-button__icon" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 2.6 7.6 4l8 8-8 8L9 21.4l9.4-9.4z" fill="currentcolor"/></svg>
+</a>{{end}}
+</nav>
+{{end}}
+{{end}}
+
 {{define "runs_table"}}
 <div class="dads-table rm-table" data-size="dense" data-row-hover-highlight>
 <table class="dads-table__table" data-cell-border="bottom">
@@ -268,7 +345,7 @@ sync();
 </div>
 {{end}}
 <div class="rm-kpis">
-<a class="rm-kpi" href="/runs"{{if gt .Failed24h 0}} data-alert{{end}}><span class="rm-kpi__value">{{.Failed24h}}</span><span class="rm-kpi__label">{{.L.T "dashboard.kpi_failed_24h"}}</span></a>
+<a class="rm-kpi" href="{{if gt .Failed24h 0}}{{failedRuns24hURL}}{{else}}/runs{{end}}"{{if gt .Failed24h 0}} data-alert{{end}}><span class="rm-kpi__value">{{.Failed24h}}</span><span class="rm-kpi__label">{{.L.T "dashboard.kpi_failed_24h"}}</span></a>
 <a class="rm-kpi" href="/runs"><span class="rm-kpi__value">{{.RunningCount}}</span><span class="rm-kpi__label">{{.L.T "dashboard.kpi_running"}}</span></a>
 <a class="rm-kpi" href="/repos"><span class="rm-kpi__value">{{.RepoCount}}</span><span class="rm-kpi__label">{{.L.T "dashboard.kpi_repos"}}</span></a>
 <a class="rm-kpi" href="/hosts"><span class="rm-kpi__value">{{.HostCount}}</span><span class="rm-kpi__label">{{.L.T "dashboard.kpi_hosts"}}</span></a>
@@ -323,7 +400,7 @@ sync();
 <div class="dads-heading" data-size="32"><h1>{{.FormTitle}}</h1></div>
 </div>
 <div class="rm-card">
-{{if .ErrMsg}}<div class="rm-flash rm-flash-error">{{.ErrMsg}}</div>{{end}}
+{{template "form_err_banner" .}}
 <form method="post" action="{{.Action}}">
 <div class="dads-form-control-label" data-size="md">
 <label class="dads-form-control-label__label" for="host-name">{{.L.T "form.name"}} <span class="dads-form-control-label__requirement" data-required="true">{{.L.T "common.required"}}</span></label>
@@ -392,8 +469,18 @@ sync();
 <div class="dads-heading" data-size="32"><h1>{{.FormTitle}}</h1></div>
 </div>
 <div class="rm-card">
-{{if .ErrMsg}}<div class="rm-flash rm-flash-error">{{.ErrMsg}}</div>{{end}}
-{{if .TestMsg}}{{if .TestOK}}<div class="rm-flash">{{.TestMsg}}</div>{{else}}<div class="rm-flash rm-flash-error">{{.TestMsg}}</div>{{end}}{{end}}
+{{template "form_err_banner" .}}
+{{if .TestMsg}}{{if .TestOK}}
+<div class="dads-notification-banner rm-notification-banner" data-style="color-chip" data-type="success" role="status">
+<h2 class="dads-notification-banner__heading">{{template "notification_success_icon" .}}<span class="dads-notification-banner__heading-text">{{.L.T "flash.banner.success"}}</span></h2>
+<div class="dads-notification-banner__body"><p>{{.TestMsg}}</p></div>
+</div>
+{{else}}
+<div class="dads-notification-banner rm-notification-banner" data-style="color-chip" data-type="error" role="alert">
+<h2 class="dads-notification-banner__heading">{{template "notification_error_icon" .}}<span class="dads-notification-banner__heading-text">{{.L.T "flash.banner.error"}}</span></h2>
+<div class="dads-notification-banner__body"><p>{{.TestMsg}}</p></div>
+</div>
+{{end}}{{end}}
 <form method="post" action="{{.Action}}" id="llm-provider-form" data-txt-required="{{.L.T "common.required"}}" data-txt-optional="{{.L.T "common.optional"}}">
 {{if .Provider.ID}}
 <label class="dads-checkbox" data-size="sm" for="llm-provider-enabled"><span class="dads-checkbox__checkbox"><input id="llm-provider-enabled" class="dads-checkbox__input" type="checkbox" name="enabled" {{checked .Provider.Enabled}}></span><span class="dads-checkbox__label">{{.L.T "form.enabled"}}</span></label>
@@ -493,7 +580,17 @@ kind.addEventListener("change",sync);
 <div class="rm-inline-action" style="margin-bottom:0.75rem">
 <button type="submit" class="dads-button" data-type="outline" data-size="md" form="llm-provider-form" formaction="{{.ResyncAction}}">{{.L.T "btn.resync_models"}}</button>
 </div>
-{{if .SyncMsg}}{{if .SyncOK}}<div class="rm-flash">{{.SyncMsg}}</div>{{else}}<div class="rm-flash rm-flash-error">{{.SyncMsg}}</div>{{end}}{{end}}
+{{if .SyncMsg}}{{if .SyncOK}}
+<div class="dads-notification-banner rm-notification-banner" data-style="color-chip" data-type="success" role="status">
+<h2 class="dads-notification-banner__heading">{{template "notification_success_icon" .}}<span class="dads-notification-banner__heading-text">{{.L.T "flash.banner.success"}}</span></h2>
+<div class="dads-notification-banner__body"><p>{{.SyncMsg}}</p></div>
+</div>
+{{else}}
+<div class="dads-notification-banner rm-notification-banner" data-style="color-chip" data-type="error" role="alert">
+<h2 class="dads-notification-banner__heading">{{template "notification_error_icon" .}}<span class="dads-notification-banner__heading-text">{{.L.T "flash.banner.error"}}</span></h2>
+<div class="dads-notification-banner__body"><p>{{.SyncMsg}}</p></div>
+</div>
+{{end}}{{end}}
 <form method="post" action="/llm-providers/{{.Provider.ID}}/models/bulk-update">
 <h3>{{.L.T "llm.api_models"}}</h3>
 {{if .SyncSkipped}}<p class="dads-form-control-label__support-text">{{.L.T "llm.sync_unavailable_hint"}}</p>
@@ -544,7 +641,7 @@ none.addEventListener("click",function(e){e.preventDefault();boxes().forEach(fun
 </div>
 </form>
 <form method="post" action="/llm-providers/{{.Provider.ID}}/delete" style="margin-top:2rem" onsubmit="return confirm(this.dataset.confirm)" data-confirm="{{.L.T "llm.delete_confirm"}}">
-<button type="submit" class="dads-button" data-type="outline" data-size="md">{{.L.T "btn.delete_provider"}}</button>
+<button type="submit" class="dads-button rm-button-danger" data-type="outline" data-size="md">{{.L.T "btn.delete_provider"}}</button>
 </form>
 {{end}}
 </div>
@@ -584,7 +681,7 @@ none.addEventListener("click",function(e){e.preventDefault();boxes().forEach(fun
 <div class="rm-pagehead">
 <div class="rm-pagehead__title"><div class="dads-heading" data-size="32"><h1>{{.FormTitle}}</h1></div></div>
 </div>
-{{if .ErrMsg}}<div class="rm-flash rm-flash-error">{{.ErrMsg}}</div>{{end}}
+{{template "form_err_banner" .}}
 <form method="post" action="{{.Action}}" class="rm-form">
 <div class="rm-card">
 <div class="dads-heading" data-size="24"><h2>{{.L.T "repo.card_basic"}}</h2></div>
@@ -694,13 +791,18 @@ none.addEventListener("click",function(e){e.preventDefault();boxes().forEach(fun
 <li>{{.L.T "repo.delete_item_worktree"}}</li>
 </ul>
 <p class="repo-delete-irreversible">{{.L.T "repo.delete_irreversible"}}</p>
-{{if .DeleteDialogErr}}<div class="rm-flash rm-flash-error" role="alert">{{.DeleteDialogErr}}</div>{{end}}
+{{if .DeleteDialogErr}}
+<div class="dads-notification-banner rm-notification-banner" data-style="color-chip" data-type="error" role="alert">
+<h2 class="dads-notification-banner__heading">{{template "notification_error_icon" .}}<span class="dads-notification-banner__heading-text">{{.L.T "flash.banner.error"}}</span></h2>
+<div class="dads-notification-banner__body"><p>{{.DeleteDialogErr}}</p></div>
+</div>
+{{end}}
 <form method="post" action="/repos/{{.Repo.ID}}/delete" id="repo-delete-form">
 <label for="confirm_name" id="confirm_name_label" class="confirm-delete-label">{{.L.T "repo.delete_confirm_before"}}<strong>{{.RepoConfirmName}}</strong>{{.L.T "repo.delete_confirm_after"}}</label>
 <input id="confirm_name" name="confirm_name" autocomplete="off" spellcheck="false" data-expected="{{.RepoConfirmName}}" aria-labelledby="confirm_name_label">
 <p class="rm-actions">
 <button type="button" class="dads-button" data-type="outline" data-size="md" id="repo-delete-cancel" autofocus>{{.L.T "btn.cancel"}}</button>
-<button type="submit" class="dads-button rm-button-danger" data-type="outline" data-size="md" id="repo-delete-submit" disabled>{{.L.T "btn.delete_registration"}}</button>
+<button type="submit" class="dads-button rm-button-danger" data-type="solid-fill" data-size="md" id="repo-delete-submit" disabled>{{.L.T "btn.delete_registration"}}</button>
 </p>
 </form>
 </dialog>
@@ -761,7 +863,9 @@ if(input){input.addEventListener("input",sync);}
 <div class="dads-heading" data-size="32"><h1>{{.L.T "page.runs"}}</h1></div>
 </div>
 <div class="rm-card">
+{{template "runs_filters" .}}
 {{if not .Runs}}<p>{{.L.T "dashboard.no_runs"}}</p>{{else}}{{template "runs_table" .}}{{end}}
+{{template "runs_pagination" .}}
 </div>
 {{template "foot" .}}
 {{end}}
@@ -811,7 +915,12 @@ if(input){input.addEventListener("input",sync);}
 {{if or .SummaryView.Visible .OCRJSON .OCRView.HasParsedOutput}}
 <div class="rm-card">
 <div class="dads-heading" data-size="24"><h2>{{.L.T "run_detail.ocr_results"}}</h2></div>
-{{if .SummaryView.BudgetWarning}}<div class="rm-flash rm-flash-error">{{.L.T "run_detail.summary.budget_exceeded"}}</div>{{end}}
+{{if .SummaryView.BudgetWarning}}
+<div class="dads-notification-banner rm-notification-banner" data-style="color-chip" data-type="warning" role="alert">
+<h2 class="dads-notification-banner__heading">{{template "notification_warning_icon" .}}<span class="dads-notification-banner__heading-text">{{.L.T "flash.banner.warning"}}</span></h2>
+<div class="dads-notification-banner__body"><p>{{.L.T "run_detail.summary.budget_exceeded"}}</p></div>
+</div>
+{{end}}
 {{if .SummaryView.Rows}}<dl class="rm-stats">
 {{range .SummaryView.Rows}}<div><dt>{{.Label}}</dt><dd>{{.Value}}</dd></div>{{end}}
 </dl>{{end}}

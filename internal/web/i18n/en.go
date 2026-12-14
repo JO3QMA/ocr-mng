@@ -61,6 +61,18 @@ var en = map[string]string{
 	"dashboard.setup_title":         "First-time setup",
 	"dashboard.setup_body":          "1) Register a Git Host → 2) Configure LLM & Rotation → 3) Register repos",
 
+	"flash.banner.success": "Success",
+	"flash.banner.error":   "Error",
+	"flash.banner.warning": "Warning",
+
+	"runs.filter.status":  "Status",
+	"runs.filter.repo":    "Repository",
+	"runs.filter.all":     "All",
+	"runs.filter.apply":   "Apply filters",
+	"runs.page_nav_label": "Page",
+	"runs.prev_page":      "Previous page",
+	"runs.next_page":      "Next page",
+
 	"flash.created":       "Created.",
 	"flash.updated":       "Updated.",
 	"flash.saved":         "Settings saved.",
@@ -116,7 +128,7 @@ var en = map[string]string{
 	"table.api":      "API",
 	"table.api_key":  "API Key",
 	"table.pat":      "PAT",
-	"table.host":     "Host",
+	"table.host":     "Git host",
 	"table.label":    "Label",
 	"table.enabled":  "Enabled",
 	"table.head":     "Head",

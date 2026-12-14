@@ -73,6 +73,9 @@ func TestRepoEdit_deleteDialogSubmitInitiallyDisabled(t *testing.T) {
 	if !strings.Contains(body, `id="repo-delete-submit" disabled`) {
 		t.Fatalf("submit should ship disabled: %q", body[strings.Index(body, "repo-delete-submit"):strings.Index(body, "repo-delete-submit")+120])
 	}
+	if !strings.Contains(body, `id="repo-delete-submit"`) || !strings.Contains(body, `data-type="solid-fill"`) {
+		t.Fatalf("dialog submit should use solid-fill danger")
+	}
 	if !strings.Contains(body, "submitBtn.disabled=!ok") {
 		t.Fatalf("sync script should toggle disabled from confirm match")
 	}
