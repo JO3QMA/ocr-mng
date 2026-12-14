@@ -57,12 +57,15 @@ func (c *Client) CloneURL(owner, repo string) string {
 	return fmt.Sprintf("%s/%s/%s.git", c.webBase, url.PathEscape(owner), url.PathEscape(repo))
 }
 
-const openPRPageSize = 100
+const (
+	openPRPageSize  = 100
+	maxOpenPRPages  = 50
+)
 
 func (c *Client) ListOpenPullRequests(ctx context.Context, pat, owner, repo string) ([]PullRequest, error) {
 	var all []PullRequest
 	seen := make(map[int]bool)
-	for page := 1; page <= 50; page++ {
+	for page := 1; ; page++ {
 		batch, err := c.listOpenPage(ctx, pat, owner, repo, page)
 		if err != nil {
 			return nil, err
@@ -76,8 +79,10 @@ func (c *Client) ListOpenPullRequests(ctx context.Context, pat, owner, repo stri
 		if len(batch) < openPRPageSize {
 			return all, nil
 		}
+		if page >= maxOpenPRPages {
+			return nil, fmt.Errorf("open pull requests exceed %d pages (%d per page)", maxOpenPRPages, openPRPageSize)
+		}
 	}
-	return all, nil
 }
 
 func (c *Client) listOpenPage(ctx context.Context, pat, owner, repo string, page int) ([]PullRequest, error) {

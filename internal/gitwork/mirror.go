@@ -136,8 +136,8 @@ func runRemote(ctx context.Context, dir, remote, pat string, args ...string) err
 	// Keep the token out of argv and the persistent mirror config.
 	if pat != "" {
 		u, err := url.Parse(remote)
-		if err != nil || (u.Scheme != "https" && u.Scheme != "http") || u.Host == "" || u.User != nil {
-			return fmt.Errorf("expected HTTP(S) clone URL without credentials")
+		if err != nil || u.Scheme != "https" || u.Host == "" || u.User != nil {
+			return fmt.Errorf("expected HTTPS clone URL without credentials")
 		}
 		auth := base64.StdEncoding.EncodeToString([]byte("oauth2:" + pat))
 		cmd.Env = append(cmd.Env, "GIT_CONFIG_COUNT=2", "GIT_CONFIG_KEY_0=http."+remote+".extraHeader", "GIT_CONFIG_VALUE_0=Authorization: Basic "+auth,

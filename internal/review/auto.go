@@ -83,7 +83,8 @@ func (e *Engine) publishAuto(ctx context.Context, client *githost.Client, pat st
 	incremental := from == state.Head && state.Head != ""
 	fresh, keys := filterNew(result.Comments, state.Published)
 	result.Comments = fresh
-	if original == 0 || len(fresh) > 0 {
+	shouldPost := original == 0 || len(fresh) > 0 || (original > 0 && len(fresh) == 0)
+	if shouldPost {
 		if len(fresh) == 0 && result.Summary.FilesReviewed != nil && *result.Summary.FilesReviewed > 0 {
 			result.Message = autoNoNewIssuesMessage(lang)
 		}
