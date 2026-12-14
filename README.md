@@ -1,68 +1,228 @@
-# Review Manager (`ocr-mng`)
+# Review Manager（`ocr-mng`）
 
 **日本語** | [English](README.en.md)
 
-GitHub / Gitea 上の Pull Request を [Open Code Review](https://github.com/alibaba/open-code-review) (OCR) CLI で自動レビューし、結果を PR コメントとして投稿する管理 WebUI です。
+**Review Manager**は、GitHub・GiteaのPull Request（PR）をAIで自動レビューし、結果をPRのコメントとして投稿するWebアプリです。自分のサーバーで動かして、複数のリポジトリのレビューをまとめて管理したい人向けです。
 
-単一の Go プロセス（`rm`）が WebUI・PR ポーリング・Review Run スケジューリングを担い、OCR だけを subprocess として起動します。
+レビューそのものは、Alibaba製のAIコードレビューツール[Open Code Review](https://github.com/alibaba/open-code-review)（以下OCR）が担当します。Review Managerは、PRの見張り、OCRの実行、コメントの投稿、実行履歴の管理を受け持ちます。
 
-## Features
+## 目次
 
-- Registered Git Host（GitHub / Gitea）と Registered Repo の管理（登録削除で ocr-mng からの登録のみ解除）
-- Trigger Label 付与（off→on）または WebUI からの手動起動で Review Run
-- LLM Provider / Model 台帳と LLM Rotation（round-robin）
-- Review Comment Mode（インライン / Markdown コメント）と Zero-Finding Approval
-- SQLite + volume による永続化（Docker Compose 1 サービス想定）
+- [できること](#できること)
+- [画面イメージ](#画面イメージ)
+- [必要なもの](#必要なもの)
+- [クイックスタート](#クイックスタート)
+- [使い方](#使い方)
+- [設定（環境変数）](#設定環境変数)
+- [グローバル設定の初期値](#グローバル設定の初期値)
+- [トラブルシューティング・FAQ](#トラブルシューティングfaq)
+- [しくみと構成](#しくみと構成)
+- [開発者向け](#開発者向け)
+- [関連ドキュメント](#関連ドキュメント)
+- [ライセンス](#ライセンス)
 
-用語・ドメインの正本は [`CONTEXT.md`](CONTEXT.md) を参照してください。
+## できること
 
-## Requirements
+- **PRの自動レビュー**: リポジトリごとに決めた「トリガーラベル」がPRに付いたタイミング（付いていない状態から付いたとき）で、自動でレビューします。
+- **ラベルなしの自動レビュー（`@auto`）**: トリガーラベルに`@auto`を指定すると、ラベルを付けなくても、オープン中のPRすべてを見張ってレビューします。投稿は常に「単一コメント」です。2回目以降は前回からの差分だけをレビューし、新しい指摘だけを投稿します。
+- **手動レビュー**: WebUIからPR番号を指定して、好きなタイミングでレビューできます。失敗したレビューは「再実行」ボタンでやり直せます。
+- **GitHub・Giteaに対応**: GitHub.comだけでなく、自分で運用しているGiteaも登録できます。
+- **使うAI（LLM）を選べる**: LLMプロバイダー（AIの提供元）とモデルを登録し、接続テストでつながるか確かめられます。モデル一覧はAPIから自動で取り込めます。
+- **LLMのローテーション**: プロバイダーとモデルの組を複数登録しておくと、レビューのたびにその中からランダムに1組を選んで使います。
+- **コメントの出し方を選べる**: 行ごとに指摘を付ける「インラインレビュー」か、1つのコメントにまとめる「単一コメント」を選べます。
+- **指摘0件ならApprove**: GitHubのPRで指摘が0件だったとき、自動でApprove（承認）できます（リポジトリごとにオン・オフ）。
+- **レビュー後にラベルを外す**: レビューが終わったら、トリガーラベルを自動で外せます。
+- **レビューの観点を追加できる**: 「テストの追加漏れを重点的に見て」のような要望や、リポジトリ内の背景説明ファイルをOCRに渡せます。
+- **実行履歴の確認**: レビューの状態（待機中・実行中・成功・失敗）、使ったLLM、OCRの結果やトークン使用量を画面で確認できます。
 
-- **Go** 1.25+（ローカルビルド時）
-- **Git** >= 2.41（OCR および Repo Mirror / Worktree 用）
-- **OCR CLI** >= v1.8.7（`--provider` / `--model` 選択用）
-- Docker / Compose（配布イメージ利用時）
+## 画面イメージ
 
-詳細は [`docs/runtime-requirements.md`](docs/runtime-requirements.md) を参照してください。
+| ダッシュボード | レビュー実行（失敗で絞り込み） |
+|---|---|
+| ![ダッシュボード。失敗したレビューのお知らせと件数カード、最近のレビュー実行](docs/images/dashboard.png) | ![レビュー実行の一覧。状態・期間・リポジトリで絞り込み](docs/images/runs-failed.png) |
 
-## Quick start (Docker Compose)
+リポジトリの編集画面:
+
+![リポジトリ編集。基本情報・動作・レビュー内容・アクセストークンのカード](docs/images/repo-edit.png)
+
+> 画面はデモ用のデータで撮影しています。
+
+## 必要なもの
+
+Dockerで使う場合:
+
+- Docker / Docker Compose
+
+ソースからビルドして直接動かす場合:
+
+- **Go** 1.26以上（`go.mod`の指定）
+- **Git** 2.41以上（OCRと、リポジトリの取得に使います）
+- **OCR CLI** v1.8.7以上（プロバイダー・モデルの指定に使います）
+
+ほかに、レビュー対象のGitHubまたはGiteaのアカウントと、レビューに使うLLMのAPIキーが必要です。詳しくは[`docs/runtime-requirements.md`](docs/runtime-requirements.md)を見てください。
+
+## クイックスタート
+
+Docker Composeを使う方法がいちばん簡単です。
+
+1. このリポジトリを取得して、設定ファイルを作ります。
+
+   ```bash
+   git clone https://github.com/JO3QMA/ocr-mng.git
+   cd ocr-mng
+   cp .env.example .env
+   ```
+
+2. `.env`を開いて、次の3つを書き換えます。
+
+   - `RM_ADMIN_USER`: WebUIにログインするユーザー名
+   - `RM_ADMIN_PASSWORD`: WebUIにログインするパスワード
+   - `RM_ENCRYPTION_KEY`: 保存するトークンやAPIキーを暗号化するための鍵（**32バイト以上**）。サンプルの値は使わず、自分で長い文字列を決めてください。
+
+3. 起動します。
+
+   ```bash
+   docker compose up -d
+   ```
+
+4. ブラウザで`http://localhost:8088`を開き、手順2で決めたユーザー名とパスワードでログインします。
+
+配布イメージは[`ghcr.io/jo3qma/ocr-mng`](https://github.com/jo3qma/ocr-mng/pkgs/container/ocr-mng)です。イメージにはGitとOCR CLIが入っているので、別に入れる必要はありません。データはDockerのボリューム`rm-data`（コンテナ内の`/data`）に保存されます。
+
+初回はダッシュボードに「初回セットアップ」の案内が出ます。次の順番で設定してください。
+
+1. **Gitホストを登録**
+2. **LLMとRotationを設定**
+3. **リポジトリを登録**
+
+## 使い方
+
+### 1. Gitホストを登録する
+
+「Gitホスト」→「Gitホストを追加」を開きます。種別（GitHub / Gitea）を選び、API Base URLとWeb Base URLを確認します（GitHub.comなら初期値のままで大丈夫です）。
+
+「Host PAT」には、そのホストで使うアクセストークン（PAT = Personal Access Token）を入れます。任意ですが、プライベートリポジトリや、コメントの投稿・ラベルの操作には必要です。
+
+### 2. LLMを登録する
+
+「LLM」→「LLM プロバイダーを追加」を開きます。
+
+- **種別**: OCRに組み込まれているプロバイダーなら「builtin（OCR 組み込み）」、自分で用意したエンドポイントなら「custom（自前エンドポイント）」を選びます。customのときはAPI Base URLが必須です。
+- **APIキー**を入れて、「接続テスト」でつながるか確かめられます。
+- 保存したあと、編集画面でモデルを有効にします。API Base URLとAPIキーを設定していれば、モデル一覧が自動で取り込まれます（「再同期」でも取り直せます）。一覧にないモデルは「手動でモデルを追加」から登録できます。
+
+### 3. 使うLLMの組を決める
+
+「設定」（グローバル設定）の「デフォルト LLM Rotation Set」で、使うプロバイダーとモデルの組を1組以上選びます。複数選ぶと、レビューのたびにランダムに1組が使われます。
+
+### 4. リポジトリを登録する
+
+「リポジトリ」→「リポジトリを追加」を開きます。
+
+- **Gitホスト**を選び、**Repo URL**にリポジトリのURL（例: `https://github.com/owner/name`）を貼ります。
+- **トリガーラベル**を入れます（必須）。
+  - 好きなラベル名（例: `review`）を入れると、そのラベルがPRに付いたときにレビューします。
+  - `@auto`を入れると、ラベルなしでオープン中のPRすべてをレビューします。投稿は常に「単一コメント」で、Host PATかRepo PATのどちらかが必要です。
+- 必要なら、次の項目も設定します。
+  - **コメントモード**: 「インラインレビュー」または「単一コメント」（`@auto`のときは常に「単一コメント」で、この項目の選択は使われません）
+  - **レビュー成功後にトリガーラベルを外す**
+  - **指摘 0 件のとき Pull Request を Approve する**（GitHubのみ。Giteaでは無視されます）
+  - **レビュー言語**、**LLM Rotation Set**（このリポジトリだけで使うLLMの組）
+  - **OCR Requirement**（レビューへの追加の要望）、**レビュー背景ファイル**（リポジトリ内のファイルのパス）
+  - **Repo PAT**: このリポジトリ専用のトークン。設定するとHost PATより優先されます。
+
+### 5. レビューを始める
+
+- **ラベルで動かす場合**: PRにトリガーラベルを付けます。次の確認（ポーリング）のときにレビューが始まります。
+- **`@auto`の場合**: オープン中のPRに新しいコミットが来ると、自動でレビューされます。
+- **手動の場合**: 「リポジトリ」の「実行履歴」を開き、「手動再レビュー PR #」にPR番号を入れて「実行」を押します。
+
+### 6. 結果を確認する
+
+- **ダッシュボード**: 失敗したレビュー、件数（失敗（24h）・実行中・登録リポジトリ・Gitホスト）、最近のレビュー実行が見られます。
+- **レビュー実行**: 状態・期間（すべて / 24時間以内 / 7日以内）・リポジトリで絞り込めます。
+- **詳細**: 各レビューの詳細画面で、エラーの内容、「OCR結果」、トークン使用量を確認できます。「投稿コメントを見る」「PRを開く」から投稿先へ移動できます。失敗したレビューは「再実行」でやり直せます。
+
+### リポジトリの登録を削除する
+
+リポジトリの編集画面のいちばん下、「危険な操作」の「登録を削除」から削除できます。削除されるのはReview Manager上の登録と、そのレビュー履歴・保存したトークン・ローカルのデータだけです。GitHub・Gitea上のリポジトリは消えません。確認のためリポジトリ名を入力するまで、削除ボタンは押せません。レビューの実行中や待機中は削除できません。
+
+## 設定（環境変数）
+
+| 環境変数 | 必須 | 既定値 | 説明 |
+|---|---|---|---|
+| `RM_ADMIN_USER` | 必須 | なし | WebUIにログインするユーザー名 |
+| `RM_ADMIN_PASSWORD` | 必須 | なし | WebUIにログインするパスワード |
+| `RM_ENCRYPTION_KEY` | 必須 | なし | Host PAT・Repo PAT・LLMのAPIキーを暗号化するための鍵。32バイト以上 |
+| `RM_LISTEN_ADDR` | 任意 | `:8080` | 待ち受けアドレス |
+| `RM_DATA_DIR` | 任意 | `/data` | データベース（SQLite）やリポジトリのミラーなどを置くフォルダ |
+| `RM_OCR_BINARY` | 任意 | `ocr` | OCRの実行ファイル名 |
+| `RM_TIMEZONE` | 任意 | `Asia/Tokyo` | WebUIで日時を表示するタイムゾーン（IANA名。例: `UTC`） |
+
+- `RM_ENCRYPTION_KEY`が32バイト未満、または`RM_ADMIN_USER`・`RM_ADMIN_PASSWORD`が空だと、起動時にエラーで止まります。
+- `RM_TIMEZONE`に正しくない値を入れた場合は、警告をログに出して`Asia/Tokyo`を使います。
+- 同梱の`compose.yaml`が`.env`から読み込むのは、必須の3つ（`RM_ADMIN_USER`・`RM_ADMIN_PASSWORD`・`RM_ENCRYPTION_KEY`）だけです。ほかの変数を使いたいときは、`compose.yaml`の`environment`に追加してください。
+- 保存済みのトークンやAPIキーは`RM_ENCRYPTION_KEY`で暗号化されています。運用を始めたあとにこの鍵を変えると、保存済みの値を読めなくなる点に注意してください。
+
+## グローバル設定の初期値
+
+「設定」画面で変えられる項目の初期値です。
+
+| 項目 | 初期値 |
+|---|---|
+| デフォルトポーリング間隔（秒） | 300 |
+| 最小ポーリング間隔（秒） | 120 |
+| 最大同時レビュー数 | 2 |
+| レビュー実行の保持日数 | 30 |
+| UI言語 | 日本語（英語にも切り替え可） |
+| レビュー言語 | Japanese（English / Chinese も選択可） |
+
+ポーリング間隔はリポジトリごとに上書きできますが、最小ポーリング間隔より短くはなりません。保持日数を過ぎたレビュー実行の記録は、1日1回の整理で削除されます。
+
+## トラブルシューティング・FAQ
+
+**起動したらすぐ止まる**
+`docker compose logs`でログを確認してください。`RM_ENCRYPTION_KEY must be at least 32 bytes`なら鍵が短すぎます。`RM_ADMIN_USER and RM_ADMIN_PASSWORD are required`なら、ユーザー名かパスワードが空です。
+
+**ログインできない**
+`.env`の`RM_ADMIN_USER`・`RM_ADMIN_PASSWORD`と入力した値が一致しているか確認してください。`.env`を変えたら`docker compose up -d`で反映します。
+
+**ラベルを付けたのにレビューが始まらない**
+- リポジトリの「有効」がオンになっているか確認してください。
+- ラベルを付ける前からそのラベルが付いていた場合は、いったん外してから付け直してください（付いていない状態から付いたときに始まります）。
+- ポーリング間隔の分だけ、始まるまで時間がかかることがあります。
+
+**`@auto`でレビューされない**
+Host PATかRepo PATが必要です。どちらも未設定だと、リポジトリの編集画面に「自動レビューではポーリング開始前にGitホストまたはリポジトリのPATが必要です。」と表示され、ポーリングしません。
+
+**レビューが失敗する**
+レビュー実行の詳細画面でエラーの内容を確認してください。よくある原因は、LLMの組が使えない（未設定・無効・APIキーなし）、PATの権限不足、OCRのバージョンが古い、などです。OCRやGitのバージョンは「バージョン情報」画面で確認できます。
+
+**登録を削除できない**
+レビューが実行中または待機中のときは削除できません。終わるのを待ってからもう一度試してください。
+
+## しくみと構成
+
+- 1つのGoプロセス（`rm`）が、WebUI・PRのポーリング・レビューの順番待ちを担当します。OCRだけを別プロセスとして起動します。
+- データはSQLiteと`RM_DATA_DIR`以下のファイルに保存されます。Docker Composeでは1サービスで動かす想定です。
+- ログインはHTTP Basic認証です。
+- 同じリポジトリの同じPRで、待機中または実行中のレビューがあるときは、新しくレビューを追加しません。
+- 待機中のレビューはデータベースに保存されるので、再起動しても再開されます。実行中に再起動で中断されたレビューは「失敗」になります。
+- 1つのリポジトリでは同時に1件まで、全体では「最大同時レビュー数」まで同時に実行します。
+- WebUIはデジタル庁デザインシステム（DADS）v2.1.0をもとにしています（[`internal/web/static/DADS-NOTICE.md`](internal/web/static/DADS-NOTICE.md)）。
+
+用語の詳しい定義は[`CONTEXT.md`](CONTEXT.md)にあります。
+
+## 開発者向け
 
 ```bash
-cp .env.example .env
-# RM_ADMIN_USER / RM_ADMIN_PASSWORD / RM_ENCRYPTION_KEY を編集
-# RM_ENCRYPTION_KEY は 32 バイト以上
-
-docker compose up -d
+make build   # bin/rmをビルド
+make lint    # golangci-lint
+make test    # テスト（カバレッジの下限あり）
+make docker  # ocr-mng:localイメージをビルド
 ```
 
-既定では `http://localhost:8088` で WebUI が開きます（コンテナ内は `:8080`）。
-
-イメージ: [`ghcr.io/jo3qma/ocr-mng`](https://github.com/jo3qma/ocr-mng/pkgs/container/ocr-mng)
-
-## Configuration
-
-| 環境変数 | 必須 | 説明 |
-|---|---|---|
-| `RM_ADMIN_USER` | Yes | Administrator のユーザー名 |
-| `RM_ADMIN_PASSWORD` | Yes | Administrator のパスワード |
-| `RM_ENCRYPTION_KEY` | Yes | Host/Repo PAT・LLM API キー暗号化用（32 バイト以上） |
-| `RM_LISTEN_ADDR` | No | 待受アドレス（既定 `:8080`） |
-| `RM_DATA_DIR` | No | SQLite・ミラー等のデータディレクトリ（既定 `/data`） |
-| `RM_OCR_BINARY` | No | OCR 実行ファイル名（既定 `ocr`） |
-| `RM_TIMEZONE` | No | WebUI の日時表示タイムゾーン（IANA 名。既定 `Asia/Tokyo`） |
-
-`.env.example` も参照してください。
-
-## Development
-
-```bash
-make build   # bin/rm
-make lint
-make test
-make docker  # ocr-mng:local
-```
-
-ローカル実行例:
+ローカルで直接動かす例:
 
 ```bash
 export RM_ADMIN_USER=admin
@@ -70,19 +230,20 @@ export RM_ADMIN_PASSWORD=change-me
 export RM_ENCRYPTION_KEY=01234567890123456789012345678901
 export RM_DATA_DIR=./data
 export RM_LISTEN_ADDR=:8080
-# PATH に ocr（>= v1.8.7）と git（>= 2.41）があること
+# PATHにocr（v1.8.7以上）とgit（2.41以上）があること
 ./bin/rm
 ```
 
-## Docs
+## 関連ドキュメント
 
-- [`CONTEXT.md`](CONTEXT.md) — ドメイン言語
-- [`docs/adr/`](docs/adr/) — 設計判断
-- [`docs/ocr-review-output.md`](docs/ocr-review-output.md) — OCR JSON 出力
+- [`CONTEXT.md`](CONTEXT.md) — 用語・ドメインの説明
+- [`docs/adr/`](docs/adr/) — 設計判断の記録
+- [`docs/runtime-requirements.md`](docs/runtime-requirements.md) — 動作に必要なバージョン
+- [`docs/ocr-review-output.md`](docs/ocr-review-output.md) — OCRのJSON出力の形式
 - [Open Code Review 公式ドキュメント](https://open-codereview.ai/docs)
 
-## License
+## ライセンス
 
-本リポジトリ（Review Manager）は [MIT License](LICENSE) です。
+このリポジトリ（Review Manager）は[MIT License](LICENSE)です。
 
-依存する [Open Code Review](https://github.com/alibaba/open-code-review) 本体は **Apache-2.0** です。OCR の利用・再配布にあたっては OCR 側のライセンス条件に従ってください。
+同梱・利用する[Open Code Review](https://github.com/alibaba/open-code-review)本体は**Apache-2.0**です。OCRの利用・再配布にあたっては、OCR側のライセンス条件に従ってください。
