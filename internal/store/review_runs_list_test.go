@@ -91,3 +91,29 @@ func TestListReviewRunsFiltered_sinceWindow(t *testing.T) {
 		t.Fatalf("since filter: want 1 got %d err %v", n, err)
 	}
 }
+
+func TestListReviewRunsFiltered_since7dWindow(t *testing.T) {
+	st := openTestStore(t)
+	ctx := context.Background()
+	hostID, _ := st.CreateGitHost(ctx, store.GitHost{Name: "h", Kind: "github", APIBaseURL: "https://api.github.com", WebBaseURL: "https://github.com"}, "")
+	repoID, _ := st.CreateRepo(ctx, store.Repo{GitHostID: hostID, Owner: "a", Name: "one", DefaultBranch: "main", TriggerLabel: "review", CommentMode: "inline", Enabled: true}, "")
+
+	old := time.Now().Add(-8 * 24 * time.Hour).UTC()
+	idOld, err := st.CreateReviewRun(ctx, store.ReviewRun{RepoID: repoID, PRNumber: 1, Status: "failed", TriggerKind: "manual"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	runOld, _ := st.GetReviewRun(ctx, idOld)
+	runOld.FinishedAt = &old
+	_ = st.UpdateReviewRun(ctx, runOld)
+
+	if _, err := st.CreateReviewRun(ctx, store.ReviewRun{RepoID: repoID, PRNumber: 2, Status: "failed", TriggerKind: "manual"}); err != nil {
+		t.Fatal(err)
+	}
+
+	since := time.Now().Add(-7 * 24 * time.Hour).UTC()
+	n, err := st.CountReviewRunsFiltered(ctx, store.ReviewRunListOpts{Status: "failed", Since: &since})
+	if err != nil || n != 1 {
+		t.Fatalf("7d since filter: want 1 got %d err %v", n, err)
+	}
+}

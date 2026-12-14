@@ -19,6 +19,14 @@ func TestParseRunsListQuery_clampAndSince(t *testing.T) {
 	if q.Status != "failed" || q.RepoID != 3 || q.Since != runsSince24h {
 		t.Fatalf("unexpected query: %+v", q)
 	}
+	r7 := httptest.NewRequest(http.MethodGet, "/runs?since=7d", nil)
+	if parseRunsListQuery(r7).Since != runsSince7d {
+		t.Fatal("expected 7d since")
+	}
+	rBad := httptest.NewRequest(http.MethodGet, "/runs?since=30d", nil)
+	if parseRunsListQuery(rBad).Since != "" {
+		t.Fatal("invalid since ignored")
+	}
 	if clampRunsPage(99, 25) != 2 {
 		t.Fatalf("expected page clamp to 2 for 25 items")
 	}
@@ -78,8 +86,42 @@ func TestRunsListHandler_filterAndPagination(t *testing.T) {
 	req2.SetBasicAuth("admin", "admin")
 	rec2 := httptest.NewRecorder()
 	s.Handler().ServeHTTP(rec2, req2)
-	if !strings.Contains(rec2.Body.String(), `name="since"`) {
-		t.Fatalf("since hidden field missing")
+	body2 := rec2.Body.String()
+	if !strings.Contains(body2, `id="runs-filter-since"`) || !strings.Contains(body2, `value="24h"`) || !strings.Contains(body2, "24時間以内") {
+		t.Fatalf("since period select missing or wrong: %s", body2[:min(1200, len(body2))])
+	}
+}
+
+func TestRunsListHandler_since7dFilter(t *testing.T) {
+	s, repoID := testServerWithRepo(t)
+	ctx := context.Background()
+	old := time.Now().Add(-8 * 24 * time.Hour).UTC()
+	recent := time.Now().Add(-2 * 24 * time.Hour).UTC()
+	for _, fin := range []time.Time{old, recent} {
+		id, err := s.store.CreateReviewRun(ctx, store.ReviewRun{
+			RepoID: repoID, PRNumber: int(fin.Unix()%1000), Status: "failed", TriggerKind: "manual",
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		run, _ := s.store.GetReviewRun(ctx, id)
+		run.FinishedAt = &fin
+		if err := s.store.UpdateReviewRun(ctx, run); err != nil {
+			t.Fatal(err)
+		}
+	}
+	opts := runsListStoreOpts(runsListQuery{Status: "failed", Since: runsSince7d})
+	n, err := s.store.CountReviewRunsFiltered(ctx, opts)
+	if err != nil || n != 1 {
+		t.Fatalf("7d list count: %d err %v", n, err)
+	}
+	req := httptest.NewRequest(http.MethodGet, "/runs?status=failed&since=7d", nil)
+	req.SetBasicAuth("admin", "admin")
+	rec := httptest.NewRecorder()
+	s.Handler().ServeHTTP(rec, req)
+	body := rec.Body.String()
+	if !strings.Contains(body, "全1件") || !strings.Contains(body, `value="7d"`) || !strings.Contains(body, "7日以内") {
+		t.Fatalf("7d filter UI/body: %s", body[:min(1500, len(body))])
 	}
 }
 
@@ -164,6 +206,29 @@ func TestPage_flashUsesNotificationBanner(t *testing.T) {
 	body := rec.Body.String()
 	if !strings.Contains(body, "dads-notification-banner") || !strings.Contains(body, `data-type="success"`) {
 		t.Fatalf("banner: %s", body)
+	}
+}
+
+func TestDashboard_failedBanner_limitedWithViewAll(t *testing.T) {
+	s, repoID := testServerWithRepo(t)
+	ctx := context.Background()
+	for i := 0; i < 5; i++ {
+		if _, err := s.store.CreateReviewRun(ctx, store.ReviewRun{
+			RepoID: repoID, PRNumber: 10 + i, Status: "failed", TriggerKind: "manual",
+		}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	req := httptest.NewRequest(http.MethodGet, "/", nil)
+	req.SetBasicAuth("admin", "admin")
+	rec := httptest.NewRecorder()
+	s.Handler().ServeHTTP(rec, req)
+	body := rec.Body.String()
+	if strings.Count(body, `class="dashboard-failed-item"`) != 3 {
+		t.Fatalf("expected 3 banner items, body snippet: %s", body[:min(2000, len(body))])
+	}
+	if !strings.Contains(body, "失敗したレビューをすべて見る（5件）") || !strings.Contains(body, "status=failed") || !strings.Contains(body, "since=24h") {
+		t.Fatalf("missing view-all link with count")
 	}
 }
 

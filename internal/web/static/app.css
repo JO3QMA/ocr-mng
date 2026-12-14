@@ -91,6 +91,12 @@ body {
   .rm-header__menu-btn {
     display: block;
   }
+
+  /* Narrow viewports: avoid hover chrome on the menu control (touch-first; Playwright at 375px too). */
+  .rm-header__menu-btn:hover {
+    background-color: transparent;
+    text-decoration: none;
+  }
 }
 
 .rm-main {
@@ -684,6 +690,18 @@ dialog.repo-delete-dialog[open] {
 
 .rm-runs-filters .dads-form-control-label {
   margin-top: 0;
+}
+
+@media (max-width: 47.99rem) {
+  .rm-runs-filters .dads-form-control-label {
+    flex: 1 1 100%;
+    min-width: 0;
+    max-width: 100%;
+  }
+}
+
+.dashboard-failed-view-all {
+  margin: 1rem 0 0;
 }
 
 .rm-runs-pager {

@@ -5,12 +5,15 @@ import (
 	"net/url"
 	"strconv"
 	"strings"
+	"time"
+
 	"github.com/jo3qma/ocr-mng/internal/store"
 )
 
 const (
-	runsPageSize    = 20
-	runsSince24h    = "24h"
+	runsPageSize      = 20
+	runsSince24h      = "24h"
+	runsSince7d       = "7d"
 	failedRuns24hPath = "/runs?status=failed&since=24h"
 )
 
@@ -44,8 +47,11 @@ func parseRunsListQuery(r *http.Request) runsListQuery {
 	if p, err := strconv.Atoi(strings.TrimSpace(v.Get("page"))); err == nil && p > 0 {
 		q.Page = p
 	}
-	if strings.TrimSpace(v.Get("since")) == runsSince24h {
+	switch strings.TrimSpace(v.Get("since")) {
+	case runsSince24h:
 		q.Since = runsSince24h
+	case runsSince7d:
+		q.Since = runsSince7d
 	}
 	return q
 }
@@ -69,11 +75,23 @@ func runsListStoreOpts(q runsListQuery) store.ReviewRunListOpts {
 		RepoID: q.RepoID,
 		Status: q.Status,
 	}
-	if q.Since == runsSince24h {
-		since := reviewRunWindowStart()
-		opts.Since = &since
+	if t := runsFilterSinceTime(q.Since); t != nil {
+		opts.Since = t
 	}
 	return opts
+}
+
+func runsFilterSinceTime(since string) *time.Time {
+	switch since {
+	case runsSince24h:
+		t := reviewRunWindowStart()
+		return &t
+	case runsSince7d:
+		t := reviewRunWindow7dStart()
+		return &t
+	default:
+		return nil
+	}
 }
 
 func runsListURL(q runsListQuery) string {
@@ -84,8 +102,8 @@ func runsListURL(q runsListQuery) string {
 	if q.RepoID > 0 {
 		v.Set("repo", strconv.FormatInt(q.RepoID, 10))
 	}
-	if q.Since == runsSince24h {
-		v.Set("since", runsSince24h)
+	if q.Since != "" {
+		v.Set("since", q.Since)
 	}
 	if q.Page > 1 {
 		v.Set("page", strconv.Itoa(q.Page))

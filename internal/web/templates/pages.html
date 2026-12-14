@@ -254,7 +254,6 @@ sync();
 
 {{define "runs_filters"}}
 <form class="rm-runs-filters" method="get" action="/runs">
-{{if .ListView.Filter.Since}}<input type="hidden" name="since" value="{{.ListView.Filter.Since}}">{{end}}
 <div class="dads-form-control-label" data-size="md">
 <label class="dads-form-control-label__label" for="runs-filter-status">{{.L.T "runs.filter.status"}}</label>
 <div class="dads-form-control-label__field"><span class="rm-w-m dads-select"><span class="dads-select__control">
@@ -264,6 +263,15 @@ sync();
 <option value="failed" {{if eq .ListView.Filter.Status "failed"}}selected{{end}}>{{statusLabel "failed"}}</option>
 <option value="running" {{if eq .ListView.Filter.Status "running"}}selected{{end}}>{{statusLabel "running"}}</option>
 <option value="pending" {{if eq .ListView.Filter.Status "pending"}}selected{{end}}>{{statusLabel "pending"}}</option>
+</select><svg class="dads-select__chevron" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 17L3 8L4 7L12 15L20 7L21 8L12 17Z" fill="currentcolor"/></svg></span></span></div>
+</div>
+<div class="dads-form-control-label" data-size="md">
+<label class="dads-form-control-label__label" for="runs-filter-since">{{.L.T "runs.filter.period"}}</label>
+<div class="dads-form-control-label__field"><span class="rm-w-m dads-select"><span class="dads-select__control">
+<select class="dads-select__select" data-size="md" id="runs-filter-since" name="since">
+<option value="" {{if eq .ListView.Filter.Since ""}}selected{{end}}>{{.L.T "runs.filter.period_all"}}</option>
+<option value="24h" {{if eq .ListView.Filter.Since "24h"}}selected{{end}}>{{.L.T "runs.filter.period_24h"}}</option>
+<option value="7d" {{if eq .ListView.Filter.Since "7d"}}selected{{end}}>{{.L.T "runs.filter.period_7d"}}</option>
 </select><svg class="dads-select__chevron" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 17L3 8L4 7L12 15L20 7L21 8L12 17Z" fill="currentcolor"/></svg></span></span></div>
 </div>
 <div class="dads-form-control-label" data-size="md">
@@ -350,6 +358,7 @@ sync();
 </div>
 </div>
 {{end}}
+<p class="dashboard-failed-view-all"><a class="dads-link" href="{{failedRuns24hURL}}">{{printf (.L.T "dashboard.view_all_failed") .Failed24h}}</a></p>
 </div>
 </div>
 {{end}}

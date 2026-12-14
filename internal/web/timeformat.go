@@ -221,3 +221,7 @@ func runStackMeta(run store.ReviewRun, loc i18n.Localizer) string {
 func reviewRunWindowStart() time.Time {
 	return time.Now().Add(-24 * time.Hour).UTC()
 }
+
+func reviewRunWindow7dStart() time.Time {
+	return time.Now().Add(-7 * 24 * time.Hour).UTC()
+}

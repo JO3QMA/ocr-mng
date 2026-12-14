@@ -138,7 +138,7 @@ func (s *Server) dashboard(w http.ResponseWriter, r *http.Request) {
 	runs, _ := s.store.ListReviewRuns(ctx, 0, 10)
 	p := s.pageLayout(r, "page.dashboard", NavDashboard)
 	since := reviewRunWindowStart()
-	failedRuns, _ := s.store.ListFailedReviewRunsSince(ctx, since, 10)
+	failedRuns, _ := s.store.ListFailedReviewRunsSince(ctx, since, 3)
 	if n, err := s.store.CountReviewRunsByStatuses(ctx, "running", "pending"); err == nil {
 		p.RunningCount = n
 	}

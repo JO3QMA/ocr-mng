@@ -53,6 +53,7 @@ var ja = map[string]string{
 	"dashboard.recent_runs":      "最近のレビュー実行",
 	"dashboard.no_runs":              "レビュー実行はまだありません。",
 	"dashboard.failed_banner_title": "失敗したレビューが%d件あります",
+	"dashboard.view_all_failed":     "失敗したレビューをすべて見る（%d件）",
 	"dashboard.kpi_failed_24h":      "失敗（24h）",
 	"dashboard.kpi_running":         "実行中",
 	"dashboard.kpi_repos":           "登録リポジトリ",
@@ -67,6 +68,10 @@ var ja = map[string]string{
 
 	"runs.filter.status":    "状態",
 	"runs.filter.repo":      "リポジトリ",
+	"runs.filter.period":    "期間",
+	"runs.filter.period_all": "すべて",
+	"runs.filter.period_24h": "24時間以内",
+	"runs.filter.period_7d":  "7日以内",
 	"runs.filter.all":       "すべて",
 	"runs.filter.apply":     "絞り込む",
 	"runs.page_nav_label":   "ページ",
