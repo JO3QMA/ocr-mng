@@ -56,16 +56,19 @@ func (s *Server) page(r *http.Request, titleKey string) page {
 	p := page{Lang: gs.UILanguage, L: loc, Title: loc.T(titleKey)}
 	name := r.URL.Query().Get("deleted_repo")
 	fk := r.URL.Query().Get("flash")
+	bannerKey := fk
 	if name != "" {
 		if fk == "repo_deleted_cleanup_warn" {
 			p.Flash = fmt.Sprintf(loc.T("flash.repo_deleted_cleanup_warn"), name)
+			bannerKey = "repo_deleted_cleanup_warn"
 		} else {
 			p.Flash = fmt.Sprintf(loc.T("flash.repo_deleted"), name)
+			bannerKey = "repo_deleted"
 		}
 	} else if fk != "" {
 		p.Flash = loc.T("flash." + fk)
 	}
-	applyFlashBanner(&p, fk)
+	applyFlashBanner(&p, bannerKey)
 	return p
 }
 

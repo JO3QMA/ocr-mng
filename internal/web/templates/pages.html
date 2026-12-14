@@ -358,12 +358,12 @@ sync();
 </div>
 </div>
 {{end}}
-<p class="dashboard-failed-view-all"><a class="dads-link" href="{{failedRuns24hURL}}">{{printf (.L.T "dashboard.view_all_failed") .Failed24h}}</a></p>
+<p class="dashboard-failed-view-all"><a class="dads-link" href="{{runsNavHref .Failed24h}}">{{printf (.L.T "dashboard.view_all_failed") .Failed24h}}</a></p>
 </div>
 </div>
 {{end}}
 <div class="rm-kpis">
-<a class="rm-kpi" href="{{if gt .Failed24h 0}}{{failedRuns24hURL}}{{else}}/runs{{end}}"{{if gt .Failed24h 0}} data-alert{{end}}><span class="rm-kpi__value">{{.Failed24h}}</span><span class="rm-kpi__label">{{.L.T "dashboard.kpi_failed_24h"}}</span></a>
+<a class="rm-kpi" href="{{runsNavHref .Failed24h}}"{{if gt .Failed24h 0}} data-alert{{end}}><span class="rm-kpi__value">{{.Failed24h}}</span><span class="rm-kpi__label">{{.L.T "dashboard.kpi_failed_24h"}}</span></a>
 <a class="rm-kpi" href="/runs"><span class="rm-kpi__value">{{.RunningCount}}</span><span class="rm-kpi__label">{{.L.T "dashboard.kpi_running"}}</span></a>
 <a class="rm-kpi" href="/repos"><span class="rm-kpi__value">{{.RepoCount}}</span><span class="rm-kpi__label">{{.L.T "dashboard.kpi_repos"}}</span></a>
 <a class="rm-kpi" href="/hosts"><span class="rm-kpi__value">{{.HostCount}}</span><span class="rm-kpi__label">{{.L.T "dashboard.kpi_hosts"}}</span></a>
