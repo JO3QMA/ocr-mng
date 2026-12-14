@@ -72,6 +72,7 @@ var en = map[string]string{
 	"runs.page_nav_label": "Page",
 	"runs.prev_page":      "Previous page",
 	"runs.next_page":      "Next page",
+	"runs.total_count":    "%d total",
 
 	"flash.created":       "Created.",
 	"flash.updated":       "Updated.",

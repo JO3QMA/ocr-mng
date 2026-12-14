@@ -2764,4 +2764,87 @@ body:has(:modal) {
   flex-shrink: 0;
 }
 
-/* dads-pagination: alias class used with dads-page-navigation */
+/* from pagination/pagination.css */
+.dads-pagination {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: calc(12 / 16 * 1rem) calc(16 / 16 * 1rem);
+  color: var(--color-neutral-solid-gray-800);
+  font-size: calc(16 / 16 * 1rem);
+  line-height: 1;
+  font-family: var(--font-family-sans);
+  letter-spacing: 0.02em;
+}
+
+.dads-pagination__total {
+  margin: 0;
+  flex: 1 1 100%;
+  color: var(--color-neutral-solid-gray-900);
+  font-size: calc(16 / 16 * 1rem);
+  line-height: 1.7;
+  letter-spacing: 0.02em;
+}
+
+.dads-pagination__list {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: calc(8 / 16 * 1rem);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.dads-pagination__page {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-width: calc(48 / 16 * 1rem);
+  height: calc(48 / 16 * 1rem);
+  padding: 0 calc(8 / 16 * 1rem);
+  border: 1px solid var(--color-neutral-solid-gray-200);
+  border-radius: 50%;
+  background-color: var(--color-neutral-white);
+  color: var(--color-key-1000);
+  font-size: calc(16 / 16 * 1rem);
+  line-height: 1;
+  text-decoration: none;
+}
+
+a.dads-pagination__page:hover {
+  border-color: var(--color-key-900);
+  background-color: var(--color-key-50);
+}
+
+a.dads-pagination__page:focus-visible {
+  outline: calc(4 / 16 * 1rem) solid var(--color-neutral-black);
+  outline-offset: calc(2 / 16 * 1rem);
+  box-shadow: 0 0 0 calc(2 / 16 * 1rem) var(--color-primitive-yellow-300);
+}
+
+.dads-pagination__page[aria-current="page"] {
+  border-color: var(--color-key-900);
+  background-color: var(--color-key-50);
+  font-weight: 700;
+}
+
+.dads-pagination__ellipsis {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: calc(48 / 16 * 1rem);
+  height: calc(48 / 16 * 1rem);
+  color: var(--color-neutral-solid-gray-800);
+  font-size: calc(16 / 16 * 1rem);
+  letter-spacing: 0.12em;
+}
+
+.dads-pagination .dads-button[data-type="outline"][data-control="prev"] {
+  padding-right: calc(24 / 16 * 1rem);
+}
+
+.dads-pagination .dads-button[data-type="outline"][data-control="next"] {
+  padding-left: calc(24 / 16 * 1rem);
+}

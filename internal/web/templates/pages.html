@@ -279,18 +279,27 @@ sync();
 {{end}}
 
 {{define "runs_pagination"}}
+{{if or .ListView.ShowTotal .ListView.ShowPager}}
+<div class="rm-runs-pager">
+{{if .ListView.ShowTotal}}<p class="dads-pagination__total">{{printf (.L.T "runs.total_count") .ListView.Total}}</p>{{end}}
 {{if .ListView.ShowPager}}
-<nav class="dads-page-navigation dads-pagination" aria-label="{{.L.T "runs.page_nav_label"}}">
-{{if .ListView.PrevURL}}<a class="dads-button" href="{{.ListView.PrevURL}}" data-type="text" data-size="md" data-control="prev">
+<nav class="dads-pagination" aria-label="{{.L.T "runs.page_nav_label"}}">
+{{if .ListView.PrevURL}}<a class="dads-button" href="{{.ListView.PrevURL}}" data-type="outline" data-size="lg" data-control="prev">
 <svg class="dads-button__icon" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="m7.9 12 8-8-1.4-1.4L5.1 12l9.4 9.4 1.4-1.4z" fill="currentcolor"/></svg>
 {{.L.T "runs.prev_page"}}
 </a>{{end}}
-<span class="dads-page-navigation__counter">{{.ListView.Page}} / {{.ListView.TotalPages}}</span>
-{{if .ListView.NextURL}}<a class="dads-button" href="{{.ListView.NextURL}}" data-type="text" data-size="md" data-control="next">
+<ol class="dads-pagination__list">
+{{range .ListView.PageItems}}
+<li>{{if .Ellipsis}}<span class="dads-pagination__ellipsis" aria-hidden="true">…</span>{{else if .Current}}<span class="dads-pagination__page" aria-current="page">{{.Label}}</span>{{else}}<a class="dads-pagination__page" href="{{.URL}}">{{.Label}}</a>{{end}}</li>
+{{end}}
+</ol>
+{{if .ListView.NextURL}}<a class="dads-button" href="{{.ListView.NextURL}}" data-type="outline" data-size="lg" data-control="next">
 {{.L.T "runs.next_page"}}
 <svg class="dads-button__icon" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 2.6 7.6 4l8 8-8 8L9 21.4l9.4-9.4z" fill="currentcolor"/></svg>
 </a>{{end}}
 </nav>
+{{end}}
+</div>
 {{end}}
 {{end}}
 
@@ -799,7 +808,7 @@ none.addEventListener("click",function(e){e.preventDefault();boxes().forEach(fun
 {{end}}
 <form method="post" action="/repos/{{.Repo.ID}}/delete" id="repo-delete-form">
 <label for="confirm_name" id="confirm_name_label" class="confirm-delete-label">{{.L.T "repo.delete_confirm_before"}}<strong>{{.RepoConfirmName}}</strong>{{.L.T "repo.delete_confirm_after"}}</label>
-<input id="confirm_name" name="confirm_name" autocomplete="off" spellcheck="false" data-expected="{{.RepoConfirmName}}" aria-labelledby="confirm_name_label">
+<span class="dads-input-text rm-w-m"><input id="confirm_name" class="dads-input-text__input" name="confirm_name" type="text" data-size="md" autocomplete="off" spellcheck="false" data-expected="{{.RepoConfirmName}}" aria-labelledby="confirm_name_label"></span>
 <p class="rm-actions">
 <button type="button" class="dads-button" data-type="outline" data-size="md" id="repo-delete-cancel" autofocus>{{.L.T "btn.cancel"}}</button>
 <button type="submit" class="dads-button rm-button-danger" data-type="solid-fill" data-size="md" id="repo-delete-submit" disabled>{{.L.T "btn.delete_registration"}}</button>

@@ -2,11 +2,13 @@ package web
 
 import (
 	"context"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"strconv"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/jo3qma/ocr-mng/internal/store"
 )
@@ -65,10 +67,10 @@ func TestRunsListHandler_filterAndPagination(t *testing.T) {
 	if !strings.Contains(body, `name="status"`) || !strings.Contains(body, `value="failed"`) || !strings.Contains(body, "selected") {
 		t.Fatalf("status filter not preserved")
 	}
-	if !strings.Contains(body, "dads-page-navigation") {
-		t.Fatalf("missing pagination")
+	if !strings.Contains(body, "dads-pagination") || !strings.Contains(body, `aria-current="page"`) {
+		t.Fatalf("missing numbered pagination")
 	}
-	if !strings.Contains(body, "dads-page-navigation__counter") || !strings.Contains(body, "前のページ") {
+	if !strings.Contains(body, `aria-current="page"`) || !strings.Contains(body, "前のページ") {
 		t.Fatalf("expected page 2 pagination in body")
 	}
 
@@ -78,6 +80,69 @@ func TestRunsListHandler_filterAndPagination(t *testing.T) {
 	s.Handler().ServeHTTP(rec2, req2)
 	if !strings.Contains(rec2.Body.String(), `name="since"`) {
 		t.Fatalf("since hidden field missing")
+	}
+}
+
+func TestFailed24hFilter_matchesDashboardCount(t *testing.T) {
+	s, repoID := testServerWithRepo(t)
+	ctx := context.Background()
+	now := time.Now().UTC()
+	old := now.Add(-48 * time.Hour)
+	for i := 0; i < 4; i++ {
+		id, err := s.store.CreateReviewRun(ctx, store.ReviewRun{
+			RepoID: repoID, PRNumber: 200 + i, Status: "failed", TriggerKind: "manual",
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		run, _ := s.store.GetReviewRun(ctx, id)
+		run.FinishedAt = &now
+		if err := s.store.UpdateReviewRun(ctx, run); err != nil {
+			t.Fatal(err)
+		}
+	}
+	oid, _ := s.store.CreateReviewRun(ctx, store.ReviewRun{
+		RepoID: repoID, PRNumber: 299, Status: "failed", TriggerKind: "manual",
+	})
+	runOld, _ := s.store.GetReviewRun(ctx, oid)
+	runOld.FinishedAt = &old
+	_ = s.store.UpdateReviewRun(ctx, runOld)
+
+	since := reviewRunWindowStart()
+	dash, err := s.store.CountReviewRunsByStatusSince(ctx, "failed", since)
+	if err != nil {
+		t.Fatal(err)
+	}
+	list, err := s.store.CountReviewRunsFiltered(ctx, runsListStoreOpts(runsListQuery{
+		Status: "failed", Since: runsSince24h,
+	}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if dash != 4 || list != dash {
+		t.Fatalf("dashboard=%d list=%d", dash, list)
+	}
+
+	req := httptest.NewRequest(http.MethodGet, failedRuns24hPath, nil)
+	req.SetBasicAuth("admin", "admin")
+	rec := httptest.NewRecorder()
+	s.Handler().ServeHTTP(rec, req)
+	body := rec.Body.String()
+	wantTotal := fmt.Sprintf("全%d件", dash)
+	if !strings.Contains(body, wantTotal) {
+		t.Fatalf("list missing %q", wantTotal)
+	}
+	if strings.Contains(body, "レビュー実行はまだありません") {
+		t.Fatalf("empty state with %d matches", dash)
+	}
+
+	reqDash := httptest.NewRequest(http.MethodGet, "/", nil)
+	reqDash.SetBasicAuth("admin", "admin")
+	recDash := httptest.NewRecorder()
+	s.Handler().ServeHTTP(recDash, reqDash)
+	dashBody := recDash.Body.String()
+	if !strings.Contains(dashBody, fmt.Sprintf(`>%d<`, dash)) {
+		t.Fatalf("dashboard KPI should show %d", dash)
 	}
 }
 

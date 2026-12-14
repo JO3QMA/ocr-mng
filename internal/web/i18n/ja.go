@@ -72,6 +72,7 @@ var ja = map[string]string{
 	"runs.page_nav_label":   "ページ",
 	"runs.prev_page":        "前のページ",
 	"runs.next_page":        "次のページ",
+	"runs.total_count":      "全%d件",
 
 	"flash.created":       "作成しました。",
 	"flash.updated":       "更新しました。",

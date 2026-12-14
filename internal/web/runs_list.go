@@ -108,14 +108,16 @@ type runsRepoOption struct {
 }
 
 type runsListView struct {
-	Filter      runsListQuery
-	Total       int
-	Page        int
-	TotalPages  int
-	RepoOptions []runsRepoOption
-	ShowPager   bool
-	PrevURL     string
-	NextURL     string
+	Filter         runsListQuery
+	Total          int
+	Page           int
+	TotalPages     int
+	RepoOptions    []runsRepoOption
+	ShowPager      bool
+	ShowTotal      bool
+	PrevURL        string
+	NextURL        string
+	PageItems      []paginationItem
 }
 
 func buildRunsListView(q runsListQuery, total int, repos []store.RepoView) runsListView {
@@ -125,11 +127,12 @@ func buildRunsListView(q runsListQuery, total int, repos []store.RepoView) runsL
 		totalPages = (total + runsPageSize - 1) / runsPageSize
 	}
 	v := runsListView{
-		Filter:     q,
-		Total:      total,
-		Page:       page,
+		Filter:    q,
+		Total:     total,
+		Page:      page,
 		TotalPages: totalPages,
-		ShowPager:  totalPages > 1,
+		ShowPager: totalPages > 1,
+		ShowTotal: total > 0,
 	}
 	for _, rv := range repos {
 		v.RepoOptions = append(v.RepoOptions, runsRepoOption{
@@ -142,6 +145,9 @@ func buildRunsListView(q runsListQuery, total int, repos []store.RepoView) runsL
 	}
 	if v.ShowPager && page < totalPages {
 		v.NextURL = runsListURL(runsListQueryWithPage(q, page+1))
+	}
+	if v.ShowPager {
+		v.PageItems = buildPaginationItems(q, page, totalPages)
 	}
 	return v
 }
