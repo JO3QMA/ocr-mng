@@ -117,6 +117,7 @@ func localeTemplateFuncs(loc i18n.Localizer) template.FuncMap {
 		}
 		return loc.T("common.optional")
 	}
+	f["runsNavHref"] = runsNavHref
 	return f
 }
 

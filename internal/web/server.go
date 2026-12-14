@@ -30,6 +30,11 @@ type page struct {
 	Lang  string
 	L     i18n.Localizer
 
+	FlashType     string
+	FlashTitle    string
+	FlashTitleKey string
+	FlashBody     string
+
 	NavActive     string
 	FailedRuns24h int
 	RunningCount  int
@@ -51,15 +56,19 @@ func (s *Server) page(r *http.Request, titleKey string) page {
 	p := page{Lang: gs.UILanguage, L: loc, Title: loc.T(titleKey)}
 	name := r.URL.Query().Get("deleted_repo")
 	fk := r.URL.Query().Get("flash")
+	bannerKey := fk
 	if name != "" {
 		if fk == "repo_deleted_cleanup_warn" {
 			p.Flash = fmt.Sprintf(loc.T("flash.repo_deleted_cleanup_warn"), name)
+			bannerKey = "repo_deleted_cleanup_warn"
 		} else {
 			p.Flash = fmt.Sprintf(loc.T("flash.repo_deleted"), name)
+			bannerKey = "repo_deleted"
 		}
 	} else if fk != "" {
 		p.Flash = loc.T("flash." + fk)
 	}
+	applyFlashBanner(&p, bannerKey)
 	return p
 }
 
@@ -132,7 +141,7 @@ func (s *Server) dashboard(w http.ResponseWriter, r *http.Request) {
 	runs, _ := s.store.ListReviewRuns(ctx, 0, 10)
 	p := s.pageLayout(r, "page.dashboard", NavDashboard)
 	since := reviewRunWindowStart()
-	failedRuns, _ := s.store.ListFailedReviewRunsSince(ctx, since, 10)
+	failedRuns, _ := s.store.ListFailedReviewRunsSince(ctx, since, 3)
 	if n, err := s.store.CountReviewRunsByStatuses(ctx, "running", "pending"); err == nil {
 		p.RunningCount = n
 	}
@@ -440,11 +449,29 @@ func (s *Server) repoManualReview(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) runsList(w http.ResponseWriter, r *http.Request) {
-	runs, _ := s.store.ListReviewRuns(r.Context(), 0, 100)
+	ctx := r.Context()
+	q := parseRunsListQuery(r)
+	opts := runsListStoreOpts(q)
+	total, err := s.store.CountReviewRunsFiltered(ctx, opts)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+	pageNum := clampRunsPage(q.Page, total)
+	offset := (pageNum - 1) * runsPageSize
+	runs, err := s.store.ListReviewRunsFiltered(ctx, opts, runsPageSize, offset)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+	q.Page = pageNum
+	repos, _ := s.store.ListRepos(ctx)
+	listView := buildRunsListView(q, total, repos)
 	render(w, "runs", struct {
 		page
-		Runs []store.ReviewRun
-	}{page: s.pageLayout(r, "page.runs", NavRuns), Runs: runs})
+		Runs     []store.ReviewRun
+		ListView runsListView
+	}{page: s.pageLayout(r, "page.runs", NavRuns), Runs: runs, ListView: listView})
 }
 
 func (s *Server) runDetail(w http.ResponseWriter, r *http.Request) {

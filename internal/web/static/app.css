@@ -91,6 +91,12 @@ body {
   .rm-header__menu-btn {
     display: block;
   }
+
+  /* Narrow viewports: avoid hover chrome on the menu control (touch-first; Playwright at 375px too). */
+  .rm-header__menu-btn:hover {
+    background-color: transparent;
+    text-decoration: none;
+  }
 }
 
 .rm-main {
@@ -653,6 +659,56 @@ dialog.repo-delete-dialog[open] {
   --button-active-color: var(--color-primitive-red-1100);
   --button-outline-hover-bg-color: var(--color-primitive-red-50);
   --button-outline-active-bg-color: var(--color-primitive-red-100);
+}
+
+.rm-button-danger.dads-button[data-type="solid-fill"] {
+  color: var(--color-neutral-white);
+  border-color: var(--color-semantic-error-2);
+  background-color: var(--color-semantic-error-2);
+  --button-color: var(--color-neutral-white);
+  --button-hover-color: var(--color-neutral-white);
+  --button-active-color: var(--color-neutral-white);
+  --button-solid-fill-bg-color: var(--color-semantic-error-2);
+  --button-solid-fill-hover-bg-color: var(--color-primitive-red-1000);
+  --button-solid-fill-active-bg-color: var(--color-primitive-red-1100);
+}
+
+.rm-button-danger.dads-button[data-type="solid-fill"]:disabled {
+  color: var(--color-neutral-solid-gray-400);
+  border-color: var(--color-neutral-solid-gray-200);
+  background: var(--color-neutral-solid-gray-100);
+  cursor: not-allowed;
+}
+
+.rm-runs-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.75rem 1rem;
+  margin-bottom: 1.25rem;
+}
+
+.rm-runs-filters .dads-form-control-label {
+  margin-top: 0;
+}
+
+@media (max-width: 47.99rem) {
+  .rm-runs-filters .dads-form-control-label {
+    flex: 1 1 100%;
+    min-width: 0;
+    max-width: 100%;
+  }
+}
+
+.dashboard-failed-view-all {
+  margin: 1rem 0 0;
+}
+
+.rm-runs-pager {
+  margin-top: 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
 }
 
 .rm-pre {
