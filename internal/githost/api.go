@@ -53,12 +53,40 @@ func New(kind, apiBase, webBase string) *Client {
 	return c
 }
 
-func (c *Client) CloneURL(owner, repo, pat string) string {
-	return cloneURL(c.webBase, owner, repo, pat)
+func (c *Client) CloneURL(owner, repo string) string {
+	return fmt.Sprintf("%s/%s/%s.git", c.webBase, url.PathEscape(owner), url.PathEscape(repo))
 }
 
+const (
+	openPRPageSize  = 100
+	maxOpenPRPages  = 50
+)
+
 func (c *Client) ListOpenPullRequests(ctx context.Context, pat, owner, repo string) ([]PullRequest, error) {
-	url := fmt.Sprintf("%s/repos/%s/%s/pulls?state=open&%s=100", c.apiBase, owner, repo, c.listParam)
+	var all []PullRequest
+	seen := make(map[int]bool)
+	for page := 1; ; page++ {
+		batch, err := c.listOpenPage(ctx, pat, owner, repo, page)
+		if err != nil {
+			return nil, err
+		}
+		for _, pr := range batch {
+			if !seen[pr.Number] {
+				all = append(all, pr)
+				seen[pr.Number] = true
+			}
+		}
+		if len(batch) < openPRPageSize {
+			return all, nil
+		}
+		if page >= maxOpenPRPages {
+			return nil, fmt.Errorf("open pull requests exceed %d pages (%d per page)", maxOpenPRPages, openPRPageSize)
+		}
+	}
+}
+
+func (c *Client) listOpenPage(ctx context.Context, pat, owner, repo string, page int) ([]PullRequest, error) {
+	url := fmt.Sprintf("%s/repos/%s/%s/pulls?state=open&%s=%d&page=%d", c.apiBase, owner, repo, c.listParam, openPRPageSize, page)
 	body, err := c.do(ctx, pat, http.MethodGet, url, nil)
 	if err != nil {
 		return nil, err
@@ -259,21 +287,4 @@ func (c *Client) do(ctx context.Context, pat, method, url string, payload any) (
 		return nil, fmt.Errorf("git host API %s %s: %s", method, url, strings.TrimSpace(string(respBody)))
 	}
 	return respBody, nil
-}
-
-func cloneURL(webBase, owner, repo, pat string) string {
-	if pat == "" {
-		return fmt.Sprintf("%s/%s/%s.git", webBase, owner, repo)
-	}
-	// ponytail: embed PAT in HTTPS URL for git clone; upgrade path is git credential helper
-	return fmt.Sprintf("https://oauth2:%s@%s/%s/%s.git",
-		pat, hostOf(webBase), owner, repo)
-}
-
-func hostOf(webBase string) string {
-	u, err := url.Parse(webBase)
-	if err != nil || u.Host == "" {
-		return strings.TrimPrefix(strings.TrimPrefix(webBase, "https://"), "http://")
-	}
-	return u.Host
 }

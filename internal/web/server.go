@@ -363,6 +363,12 @@ func (s *Server) renderRepoFormEx(w http.ResponseWriter, r *http.Request, repo s
 		deleteBlocked, deleteBlockReason = s.repoDeleteBlockedReason(r.Context(), repo.ID, p.L)
 	}
 	open := openDeleteDialog || deleteDialogFlag == "1" || deleteDialogErr != ""
+	missingToken := false
+	if repo.ID > 0 && repo.TriggerLabel == store.AutoTrigger {
+		if ready, err := s.store.HasToken(r.Context(), repo.ID); err != nil || !ready {
+			missingToken = true
+		}
+	}
 	var crumbs []breadcrumbItem
 	if repo.ID > 0 {
 		crumbs = []breadcrumbItem{
@@ -393,6 +399,7 @@ func (s *Server) renderRepoFormEx(w http.ResponseWriter, r *http.Request, repo s
 		DeleteDialogErr   string
 		OpenDeleteDialog  bool
 		IsEdit            bool
+		MissingAutoToken  bool
 		Breadcrumbs       []breadcrumbItem
 	}{
 		page: p, Repo: repo, Hosts: hosts,
@@ -402,6 +409,7 @@ func (s *Server) renderRepoFormEx(w http.ResponseWriter, r *http.Request, repo s
 		ShowDeleteZone: repo.ID > 0, RepoConfirmName: store.RepoDisplayName(repo.Owner, repo.Name),
 		DeleteBlocked: deleteBlocked, DeleteBlockReason: deleteBlockReason,
 		DeleteDialogErr: deleteDialogErr, OpenDeleteDialog: open,
+		MissingAutoToken: missingToken,
 		Breadcrumbs: crumbs,
 	})
 }

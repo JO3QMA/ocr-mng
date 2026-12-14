@@ -227,6 +227,8 @@ var en = map[string]string{
 	"form.repo_url_path":                   "Repo URL path must be exactly Owner/Name (e.g. /owner/name).",
 	"form.default_branch":                  "Default Branch",
 	"form.trigger_label":                   "Trigger Label",
+	"form.trigger_label_auto_hint":         "Use @auto to review every open pull request on each new commit (single summary comment, no label required). Any other value keeps label-based triggering.",
+	"repo.auto_missing_token":              "Automatic review needs a Git Host or Repo PAT before polling can start.",
 	"form.poll_interval":                   "Poll Interval Override (seconds)",
 	"form.comment_mode":                    "Comment Mode",
 	"form.comment_inline":                  "Inline review",

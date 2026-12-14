@@ -719,7 +719,8 @@ none.addEventListener("click",function(e){e.preventDefault();boxes().forEach(fun
 </div>
 <div class="dads-form-control-label" data-size="md">
 <label class="dads-form-control-label__label" for="repo-trigger-label">{{.L.T "form.trigger_label"}} <span class="dads-form-control-label__requirement" data-required="true">{{.L.T "common.required"}}</span></label>
-<div class="dads-form-control-label__field"><span class="rm-w-m dads-input-text"><input class="dads-input-text__input" data-size="md" id="repo-trigger-label" name="trigger_label" value="{{.Repo.TriggerLabel}}" required aria-required="true"></span></div>
+<p id="repo-trigger-label-hint" class="dads-form-control-label__support-text">{{.L.T "form.trigger_label_auto_hint"}}</p>
+<div class="dads-form-control-label__field"><span class="rm-w-m dads-input-text"><input class="dads-input-text__input" data-size="md" id="repo-trigger-label" name="trigger_label" value="{{.Repo.TriggerLabel}}" required aria-required="true" aria-describedby="repo-trigger-label-hint"></span></div>
 </div>
 </div>
 <div class="rm-card">
@@ -781,6 +782,12 @@ none.addEventListener("click",function(e){e.preventDefault();boxes().forEach(fun
 <div class="rm-card">
 <div class="dads-heading" data-size="24"><h2>{{.L.T "repo.card_pat"}}</h2></div>
 <p class="rm-card__lead">{{.L.T "repo.card_pat_lead"}}</p>
+{{if .MissingAutoToken}}
+<div class="dads-notification-banner rm-notification-banner" data-style="color-chip" data-type="warning" role="alert">
+<h2 class="dads-notification-banner__heading">{{template "notification_warning_icon" .}}<span class="dads-notification-banner__heading-text">{{.L.T "flash.banner.warning"}}</span></h2>
+<div class="dads-notification-banner__body"><p>{{.L.T "repo.auto_missing_token"}}</p></div>
+</div>
+{{end}}
 <div class="dads-form-control-label" data-size="md">
 <label class="dads-form-control-label__label" for="repo-pat">{{.L.T "form.repo_pat"}} <span class="dads-form-control-label__requirement" data-required="false">{{.L.T "common.optional"}}</span></label>
 <div class="dads-form-control-label__field"><span class="dads-input-text"><input class="dads-input-text__input" data-size="md" id="repo-pat" name="repo_pat" type="password" autocomplete="new-password"></span></div>

@@ -72,6 +72,7 @@ func TestFormFieldsHaveLabels(t *testing.T) {
 				DeleteBlockReason string
 				OpenDeleteDialog  bool
 				DeleteDialogErr   string
+				MissingAutoToken  bool
 				Breadcrumbs       []breadcrumbItem
 			}{page: testPage(), FormTitle: "Repo", Action: "/repos", Repo: repoView, RepoURL: "https://github.com/acme/app", Hosts: []store.GitHost{host}, LLMRotation: widget, Breadcrumbs: nil},
 			formHint: `action="/repos"`,
