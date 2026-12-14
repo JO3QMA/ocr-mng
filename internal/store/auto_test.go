@@ -14,7 +14,7 @@ func TestAutoQueuePersistence(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer func() { db.Close() }()
+	defer func() { _ = db.Close() }()
 	h, err := db.CreateGitHost(ctx, GitHost{Name: "test", Kind: "gitea", APIBaseURL: "https://example.org/api/v1", WebBaseURL: "https://example.org"}, "")
 	if err != nil {
 		t.Fatal(err)

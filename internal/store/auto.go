@@ -47,7 +47,7 @@ func (s *Store) QueueRevision(ctx context.Context, repo int64, pr int, head, bas
 	if err != nil {
 		return false, err
 	}
-	defer tx.Rollback()
+	defer func() { _ = tx.Rollback() }()
 	res, err := tx.ExecContext(ctx, `INSERT INTO review_runs(repo_id,pr_number,head_sha,base_ref,status,trigger_kind,created_at)
  SELECT ?,?,?,?,'pending','label',?
  WHERE EXISTS (SELECT 1 FROM repos WHERE id=? AND enabled=1 AND trigger_label=?)
