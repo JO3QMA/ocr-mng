@@ -714,16 +714,15 @@ dialog.repo-delete-dialog[open] {
 
 .rm-runs-filters .dads-form-control-label__field .dads-select {
   display: block;
-  width: 100%;
 }
 
-.rm-runs-filters__select--status,
-.rm-runs-filters__select--period {
+.rm-runs-filters .dads-form-control-label__field .rm-runs-filters__select--status,
+.rm-runs-filters .dads-form-control-label__field .rm-runs-filters__select--period {
   width: calc(160 / 16 * 1rem);
   max-width: 100%;
 }
 
-.rm-runs-filters__select--repo {
+.rm-runs-filters .dads-form-control-label__field .rm-runs-filters__select--repo {
   width: calc(288 / 16 * 1rem);
   max-width: 100%;
 }
@@ -734,49 +733,6 @@ dialog.repo-delete-dialog[open] {
 
 .rm-card:has(.rm-runs-filters) {
   container-type: inline-size;
-}
-
-@media (max-width: 30rem) {
-  .rm-runs-filters .dads-form-control-label {
-    flex: 1 1 100%;
-    width: 100%;
-    box-sizing: border-box;
-    display: flex;
-    flex-direction: row;
-    align-items: center;
-    gap: calc(8 / 16 * 1rem);
-  }
-
-  .rm-runs-filters .dads-form-control-label__label {
-    flex: 0 0 calc(104 / 16 * 1rem);
-    width: calc(104 / 16 * 1rem);
-    grid-area: unset;
-  }
-
-  .rm-runs-filters .dads-form-control-label__field {
-    flex: 1 1 auto;
-    min-width: 0;
-    width: auto;
-    grid-area: unset;
-  }
-
-  .rm-runs-filters__select--status,
-  .rm-runs-filters__select--period,
-  .rm-runs-filters__select--repo {
-    width: 100%;
-    max-width: none;
-  }
-
-  .rm-runs-filters .dads-form-control-label__field .dads-select,
-  .rm-runs-filters .dads-form-control-label__field .dads-select__control {
-    width: 100%;
-    max-width: none;
-  }
-
-  .rm-runs-filters > .dads-button {
-    flex-basis: 100%;
-    align-self: flex-start;
-  }
 }
 
 @container (max-width: 30rem) {
@@ -803,15 +759,14 @@ dialog.repo-delete-dialog[open] {
     grid-area: unset;
   }
 
-  .rm-runs-filters__select--status,
-  .rm-runs-filters__select--period,
-  .rm-runs-filters__select--repo {
+  .rm-runs-filters .dads-form-control-label__field .dads-select.rm-runs-filters__select--status,
+  .rm-runs-filters .dads-form-control-label__field .dads-select.rm-runs-filters__select--period,
+  .rm-runs-filters .dads-form-control-label__field .dads-select.rm-runs-filters__select--repo {
     width: 100%;
     max-width: none;
   }
 
-  .rm-runs-filters .dads-form-control-label__field .dads-select,
-  .rm-runs-filters .dads-form-control-label__field .dads-select__control {
+  .rm-runs-filters .dads-form-control-label__field .dads-select .dads-select__control {
     width: 100%;
     max-width: none;
   }
