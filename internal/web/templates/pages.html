@@ -256,7 +256,7 @@ sync();
 <form class="rm-runs-filters" method="get" action="/runs">
 <div class="dads-form-control-label" data-size="md">
 <label class="dads-form-control-label__label" for="runs-filter-status">{{.L.T "runs.filter.status"}}</label>
-<div class="dads-form-control-label__field"><span class="rm-w-m dads-select"><span class="dads-select__control">
+<div class="dads-form-control-label__field"><span class="rm-runs-filters__select rm-runs-filters__select--status dads-select"><span class="dads-select__control">
 <select class="dads-select__select" data-size="md" id="runs-filter-status" name="status">
 <option value="all" {{if eq .ListView.Filter.Status ""}}selected{{end}}>{{.L.T "runs.filter.all"}}</option>
 <option value="success" {{if eq .ListView.Filter.Status "success"}}selected{{end}}>{{statusLabel "success"}}</option>
@@ -267,22 +267,24 @@ sync();
 </div>
 <div class="dads-form-control-label" data-size="md">
 <label class="dads-form-control-label__label" for="runs-filter-since">{{.L.T "runs.filter.period"}}</label>
-<div class="dads-form-control-label__field"><span class="rm-w-m dads-select"><span class="dads-select__control">
+<div class="dads-form-control-label__field"><span class="rm-runs-filters__select rm-runs-filters__select--period dads-select"><span class="dads-select__control">
 <select class="dads-select__select" data-size="md" id="runs-filter-since" name="since">
 <option value="" {{if eq .ListView.Filter.Since ""}}selected{{end}}>{{.L.T "runs.filter.period_all"}}</option>
 <option value="24h" {{if eq .ListView.Filter.Since "24h"}}selected{{end}}>{{.L.T "runs.filter.period_24h"}}</option>
 <option value="7d" {{if eq .ListView.Filter.Since "7d"}}selected{{end}}>{{.L.T "runs.filter.period_7d"}}</option>
 </select><svg class="dads-select__chevron" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 17L3 8L4 7L12 15L20 7L21 8L12 17Z" fill="currentcolor"/></svg></span></span></div>
 </div>
+<div class="rm-runs-filters__end">
 <div class="dads-form-control-label" data-size="md">
 <label class="dads-form-control-label__label" for="runs-filter-repo">{{.L.T "runs.filter.repo"}}</label>
-<div class="dads-form-control-label__field"><span class="rm-w-m dads-select"><span class="dads-select__control">
+<div class="dads-form-control-label__field"><span class="rm-runs-filters__select rm-runs-filters__select--repo dads-select"><span class="dads-select__control">
 <select class="dads-select__select" data-size="md" id="runs-filter-repo" name="repo">
 <option value="" {{if eq .ListView.Filter.RepoID 0}}selected{{end}}>{{.L.T "runs.filter.all"}}</option>
 {{range .ListView.RepoOptions}}<option value="{{.ID}}" {{if eq $.ListView.Filter.RepoID .ID}}selected{{end}}>{{.Label}}</option>{{end}}
 </select><svg class="dads-select__chevron" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 17L3 8L4 7L12 15L20 7L21 8L12 17Z" fill="currentcolor"/></svg></span></span></div>
 </div>
 <button type="submit" class="dads-button" data-type="outline" data-size="md">{{.L.T "runs.filter.apply"}}</button>
+</div>
 </form>
 {{end}}
 
