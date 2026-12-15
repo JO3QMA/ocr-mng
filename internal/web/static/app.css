@@ -790,8 +790,8 @@ dialog.repo-delete-dialog[open] {
   }
 
   .rm-runs-filters__end > .dads-button {
-    flex-basis: 100%;
-    align-self: flex-start;
+    align-self: stretch;
+    width: 100%;
   }
 }
 
