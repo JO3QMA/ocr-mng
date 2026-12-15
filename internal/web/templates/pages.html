@@ -274,6 +274,7 @@ sync();
 <option value="7d" {{if eq .ListView.Filter.Since "7d"}}selected{{end}}>{{.L.T "runs.filter.period_7d"}}</option>
 </select><svg class="dads-select__chevron" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 17L3 8L4 7L12 15L20 7L21 8L12 17Z" fill="currentcolor"/></svg></span></span></div>
 </div>
+<div class="rm-runs-filters__end">
 <div class="dads-form-control-label" data-size="md">
 <label class="dads-form-control-label__label" for="runs-filter-repo">{{.L.T "runs.filter.repo"}}</label>
 <div class="dads-form-control-label__field"><span class="rm-runs-filters__select rm-runs-filters__select--repo dads-select"><span class="dads-select__control">
@@ -283,6 +284,7 @@ sync();
 </select><svg class="dads-select__chevron" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 17L3 8L4 7L12 15L20 7L21 8L12 17Z" fill="currentcolor"/></svg></span></span></div>
 </div>
 <button type="submit" class="dads-button" data-type="outline" data-size="md">{{.L.T "runs.filter.apply"}}</button>
+</div>
 </form>
 {{end}}
 
