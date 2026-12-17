@@ -823,14 +823,10 @@ dialog.repo-delete-dialog[open] {
   margin-bottom: 0.5rem;
 }
 
-.rm-raw-json-copy-status {
-  font-size: 0.875rem;
-  color: var(--color-neutral-solid-gray-600);
-}
-
 .rm-pre.rm-pre--raw-json {
   line-height: 1.5;
   max-height: calc(1.5em * 20 + 2rem);
+  overflow: auto;
 }
 
 .llm-rotation p.hint.hidden,
