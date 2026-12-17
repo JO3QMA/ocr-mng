@@ -308,7 +308,8 @@ func assertRawJSONDisclosureMarkup(t *testing.T, body, copyLabel, copiedLabel, f
 		`data-copy-failed-label="` + failedLabel + `"`,
 		`class="dads-button rm-raw-json-copy" data-type="outline" data-size="sm"`,
 		copyLabel,
-		`class="rm-raw-json-copy-status dads-u-visually-hidden" aria-live="polite"`,
+		`class="rm-raw-json-copy-status dads-u-visually-hidden" aria-live="polite" aria-atomic="true"`,
+		`__rmRawJsonCopyBound`,
 		`<pre class="rm-pre rm-pre--raw-json">`,
 		`rm-raw-json-toolbar`,
 	} {
