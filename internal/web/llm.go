@@ -43,7 +43,7 @@ type llmProviderFormView struct {
 	SyncOK                 bool
 	SyncMsg                string
 	SyncSkipped            bool
-	APIModels              []store.LLMProviderModel
+	APIModels              []llmAPIModelRow
 	ManualModels           []store.LLMProviderModel
 	KeyHint                string
 	ShowClearKey           bool
@@ -195,12 +195,12 @@ func llmRotationValues(pairs []store.LLMPair) []string {
 }
 
 type llmRotationWidget struct {
-	FieldName    string
-	RequireMin   bool
-	Values       []string
-	Options      []llmPairOption
-	OptionCount  int
-	Labels       llmRotationUILabels
+	FieldName   string
+	RequireMin  bool
+	Values      []string
+	Options     []llmPairOption
+	OptionCount int
+	Labels      llmRotationUILabels
 }
 
 type llmRotationUILabels struct {
@@ -533,7 +533,7 @@ func (s *Server) llmProviderEditFormView(r *http.Request, providerID int64, hasS
 		Action:       fmt.Sprintf("/llm-providers/%d", providerID),
 		TestAction:   fmt.Sprintf("/llm-providers/%d/test", providerID),
 		ResyncAction: fmt.Sprintf("/llm-providers/%d/models/resync", providerID),
-		FormTitleKey:   "page.edit_llm_provider", KeyHintKey: keyHint, ShowClearKey: hasStoredKey,
+		FormTitleKey: "page.edit_llm_provider", KeyHintKey: keyHint, ShowClearKey: hasStoredKey,
 		UseTempModel:    len(enabled) == 0,
 		TempModelName:   strings.TrimSpace(r.FormValue("temp_model_name")),
 		SelectedModelID: formModelID(r),
@@ -797,7 +797,7 @@ func (s *Server) renderLLMProviderForm(w http.ResponseWriter, r *http.Request, v
 		v.ResyncAction = fmt.Sprintf("/llm-providers/%d/models/resync", v.Provider.ID)
 	}
 	apiModels, manualModels := splitModelsBySource(v.Models)
-	v.APIModels = apiModels
+	v.APIModels = llmAPIModelRows(apiModels, time.Now().UTC())
 	v.ManualModels = manualModels
 	v.BuiltinPresets = ocr.BuiltinPresets()
 	v.BuiltinProviderDocsURL = ocr.BuiltinProviderDocsURL(pge.Lang)

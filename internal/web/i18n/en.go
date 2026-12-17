@@ -150,7 +150,7 @@ var en = map[string]string{
 	"llm.manual_models_none":                  "No manual models.",
 	"llm.manual_add":                          "Add model manually",
 	"llm.manual_add_hint":                     "Only names not in the API list can be added here.",
-	"llm.sync_ok":                             "%d added, %d removed (New!! %d)",
+	"llm.sync_ok":                             "%d added, %d removed (NEW %d)",
 	"llm.sync_timeout":                        "Model list fetch timed out.",
 	"llm.sync_unavailable_hint":               "Set API Base URL and API key to sync the model list.",
 	"llm.delete_confirm":                      "Delete this provider?",

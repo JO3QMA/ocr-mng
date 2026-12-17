@@ -676,13 +676,22 @@ kind.addEventListener("change",sync);
 <h3>{{.L.T "llm.api_models"}}</h3>
 {{if .SyncSkipped}}<p class="dads-form-control-label__support-text">{{.L.T "llm.sync_unavailable_hint"}}</p>
 {{else if .APIModels}}
-<p class="dads-form-control-label__support-text"><a href="#" id="api-models-select-all">{{.L.T "btn.select_all"}}</a> · <a href="#" id="api-models-select-none">{{.L.T "btn.select_none"}}</a></p>
-<div style="max-height:24rem;overflow:auto;border:1px solid #e5e7eb;border-radius:0.375rem;padding:0.5rem">
-<table style="width:100%"><thead><tr><th>{{.L.T "table.enabled"}}</th><th>{{.L.T "form.model_name"}}</th></tr></thead>
-<tbody id="api-models-tbody">{{range .APIModels}}<tr>
-<td><label class="dads-checkbox" data-size="sm" for="api-model-enabled-{{.ID}}"><span class="dads-checkbox__checkbox"><input id="api-model-enabled-{{.ID}}" class="dads-checkbox__input api-model-enabled" type="checkbox" name="enabled_{{.ID}}" {{checked .Enabled}}></span><span class="dads-u-visually-hidden dads-checkbox__label">{{.ModelName}}</span></label></td>
-<td><code>{{.ModelName}}</code>{{if .IsNew}} <span class="badge">New!!</span>{{end}}<input type="hidden" name="model_id" value="{{.ID}}"></td>
-</tr>{{end}}</tbody></table>
+<div class="rm-api-models">
+<div class="rm-api-models__toolbar">
+<button type="button" class="dads-button" data-type="outline" data-size="xs" id="api-models-select-all">{{.L.T "btn.select_all"}}</button><button type="button" class="dads-button" data-type="outline" data-size="xs" id="api-models-select-none">{{.L.T "btn.select_none"}}</button>
+</div>
+<div class="rm-api-models__scroll">
+<table class="rm-api-models__table">
+<thead class="rm-api-models__head"><tr>
+<th class="rm-api-models__th-check">{{.L.T "table.enabled"}}</th>
+<th class="rm-api-models__th-name">{{.L.T "form.model_name"}}</th>
+</tr></thead>
+<tbody id="api-models-tbody">{{range .APIModels}}<tr class="rm-api-models__row">
+<td class="rm-api-models__cell-check"><label class="dads-checkbox" data-size="sm" for="api-model-enabled-{{.ID}}"><span class="dads-checkbox__checkbox"><input id="api-model-enabled-{{.ID}}" class="dads-checkbox__input api-model-enabled" type="checkbox" name="enabled_{{.ID}}" {{checked .Enabled}}></span><span class="dads-u-visually-hidden dads-checkbox__label">{{.ModelName}}</span></label></td>
+<td class="rm-api-models__cell-name"><label class="rm-api-models__name-label" for="api-model-enabled-{{.ID}}"><code class="rm-api-models__model-name">{{.ModelName}}</code>{{if .ShowNew}} <span class="dads-chip-label rm-api-models__new-chip" data-style="outlined" data-color="blue">NEW</span>{{end}}</label><input type="hidden" name="model_id" value="{{.ID}}"></td>
+</tr>{{end}}</tbody>
+</table>
+</div>
 </div>
 {{else}}<p class="dads-form-control-label__support-text">{{.L.T "llm.api_models_none"}}</p>{{end}}
 <h3 style="margin-top:1.5rem">{{.L.T "llm.manual_models"}}</h3>
@@ -707,8 +716,8 @@ var all=document.getElementById("api-models-select-all");
 var none=document.getElementById("api-models-select-none");
 if(!all||!none)return;
 function boxes(){return document.querySelectorAll(".api-model-enabled");}
-all.addEventListener("click",function(e){e.preventDefault();boxes().forEach(function(b){b.checked=true;});});
-none.addEventListener("click",function(e){e.preventDefault();boxes().forEach(function(b){b.checked=false;});});
+all.addEventListener("click",function(){boxes().forEach(function(b){b.checked=true;});});
+none.addEventListener("click",function(){boxes().forEach(function(b){b.checked=false;});});
 })();
 </script>
 <form method="post" action="/llm-providers/{{.Provider.ID}}/models" style="margin-top:1rem">
