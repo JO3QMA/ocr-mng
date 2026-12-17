@@ -408,7 +408,10 @@ copyText(pre.textContent).then(function(ok){setFeedback(!!ok);}).finally(functio
 <div class="dads-notification-banner__body">
 {{range .FailedRuns}}
 <div class="dashboard-failed-item">
-<p class="dashboard-failed-item__text"><a class="dads-link" href="/runs/{{.ID}}">{{runPrimaryLabel .}}</a>{{if .ErrorMessage}} — {{.ErrorMessage}}{{end}}</p>
+<div class="dashboard-failed-item__text">
+<p class="dashboard-failed-item__link"><a class="dads-link" href="/runs/{{.ID}}">{{runPrimaryLabel .}}</a></p>
+{{if .ErrorMessage}}<p class="dashboard-failed-item__error">{{dashboardErrorSummary .ErrorMessage}}</p>{{end}}
+</div>
 <div class="dashboard-failed-item__actions">
 <form method="post" action="/repos/{{.RepoID}}/review" class="rm-inline-action">
 <input type="hidden" name="pr_number" value="{{.PRNumber}}">
@@ -975,7 +978,7 @@ if(input){input.addEventListener("input",sync);}
 {{template "notification_error_icon" .}}
 <span class="dads-notification-banner__heading-text">{{.L.T "run_detail.failed_banner"}}</span>
 </h2>
-<div class="dads-notification-banner__body"><p>{{.Run.ErrorMessage}}</p></div>
+<div class="dads-notification-banner__body"><div class="run-detail-error-body">{{.Run.ErrorMessage}}</div></div>
 <div class="dads-notification-banner__actions">
 <form method="post" action="/repos/{{.Run.RepoID}}/review" class="rm-inline-action">
 <input type="hidden" name="pr_number" value="{{.Run.PRNumber}}">
