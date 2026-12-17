@@ -85,7 +85,7 @@ var baseTemplateFuncs = template.FuncMap{
 		return v
 	},
 	"shortSHA": version.ShortCommit,
-	"add": func(a, b int) int { return a + b },
+	"add":      func(a, b int) int { return a + b },
 }
 
 var pageTemplates = template.Must(
@@ -118,6 +118,7 @@ func localeTemplateFuncs(loc i18n.Localizer) template.FuncMap {
 		return loc.T("common.optional")
 	}
 	f["runsNavHref"] = runsNavHref
+	f["dashboardErrorSummary"] = dashboardErrorSummary
 	return f
 }
 

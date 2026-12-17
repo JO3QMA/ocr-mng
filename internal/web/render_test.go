@@ -282,6 +282,68 @@ func TestRenderRunDetailSummaryBudgetOnly(t *testing.T) {
 	}
 }
 
+func TestRenderDashboardFailedErrorSummary(t *testing.T) {
+	longOCR := "ocr failed:\n" + strings.Repeat("log line with details ", 30)
+	truncated := dashboardErrorSummary(longOCR)
+	run := store.ReviewRun{
+		ID: 42, RepoID: 1, PRNumber: 99, Status: "failed",
+		ErrorMessage: longOCR, RepoOwner: "acme", RepoName: "app",
+	}
+	rec := httptest.NewRecorder()
+	render(rec, "dashboard", struct {
+		page
+		RepoCount       int
+		HostCount       int
+		Runs            any
+		FailedRuns      []store.ReviewRun
+		Failed24h       int
+		RunningCount    int
+		RecentCount     int
+		ShowSetupNotice bool
+	}{page: testPage(), FailedRuns: []store.ReviewRun{run}, Failed24h: 1})
+	body := rec.Body.String()
+	if rec.Code != 200 {
+		t.Fatalf("status %d", rec.Code)
+	}
+	if !strings.Contains(body, `class="dashboard-failed-item__link"`) {
+		t.Fatalf("missing link wrapper")
+	}
+	if !strings.Contains(body, `class="dashboard-failed-item__error"`) {
+		t.Fatalf("missing error summary element")
+	}
+	if strings.Contains(body, longOCR) {
+		t.Fatalf("full error should not appear on dashboard")
+	}
+	if !strings.Contains(body, truncated) {
+		t.Fatalf("missing truncated summary %q", truncated)
+	}
+	idxLink := strings.Index(body, `class="dashboard-failed-item__link"`)
+	idxErr := strings.Index(body, `class="dashboard-failed-item__error"`)
+	if idxLink == -1 || idxErr == -1 || idxLink > idxErr {
+		t.Fatalf("link should precede error summary")
+	}
+}
+
+func TestRenderRunDetailFailedErrorScrollBody(t *testing.T) {
+	longOCR := "ocr failed:\nline1\nline2\n" + strings.Repeat("x", 500)
+	run := store.ReviewRun{
+		ID: 7, RepoID: 2, PRNumber: 11, Status: "failed",
+		ErrorMessage: longOCR, RepoOwner: "acme", RepoName: "app",
+	}
+	rec := httptest.NewRecorder()
+	render(rec, "run_detail", testRunDetail(run, summaryView{}, ""))
+	body := rec.Body.String()
+	if rec.Code != 200 {
+		t.Fatalf("status %d", rec.Code)
+	}
+	if !strings.Contains(body, `class="run-detail-error-body"`) {
+		t.Fatalf("missing scroll container")
+	}
+	if !strings.Contains(body, longOCR) {
+		t.Fatalf("full error should appear on detail page")
+	}
+}
+
 func TestRenderDashboard(t *testing.T) {
 	rec := httptest.NewRecorder()
 	render(rec, "dashboard", struct {
