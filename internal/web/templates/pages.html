@@ -240,6 +240,64 @@ sync();
 </script>
 {{end}}
 
+{{define "raw_json_copy_script"}}
+<script>
+(function(){
+if(window.__rmRawJsonCopyBound)return;
+window.__rmRawJsonCopyBound=true;
+document.querySelectorAll(".rm-raw-json-toolbar").forEach(function(bar){
+if(bar.dataset.copyBound==="true")return;
+bar.dataset.copyBound="true";
+var btn=bar.querySelector(".rm-raw-json-copy");
+var status=bar.querySelector(".rm-raw-json-copy-status");
+var content=bar.parentElement;
+var pre=content?content.querySelector(".rm-pre--raw-json"):null;
+if(!btn||!pre)return;
+var defaultLabel=bar.dataset.copyLabel||btn.textContent;
+var copiedLabel=bar.dataset.copiedLabel||"";
+var failedLabel=bar.dataset.copyFailedLabel||"";
+var timer=null;
+function setFeedback(ok){
+var msg=ok?copiedLabel:failedLabel;
+btn.textContent=msg;
+if(status)status.textContent=msg;
+if(timer)clearTimeout(timer);
+timer=setTimeout(function(){
+if(!btn.isConnected)return;
+btn.textContent=defaultLabel;
+if(status&&status.isConnected)status.textContent="";
+},2000);
+}
+function fallbackCopy(text){
+try{
+var ta=document.createElement("textarea");
+ta.value=text;
+ta.setAttribute("readonly","");
+ta.style.position="fixed";
+ta.style.left="-9999px";
+document.body.appendChild(ta);
+ta.select();
+var ok=document.execCommand("copy");
+document.body.removeChild(ta);
+return ok;
+}catch(e){return false;}
+}
+function copyText(text){
+if(navigator.clipboard&&navigator.clipboard.writeText){
+return navigator.clipboard.writeText(text).then(function(){return true;},function(){return fallbackCopy(text);});
+}
+return Promise.resolve(fallbackCopy(text));
+}
+btn.addEventListener("click",function(){
+if(btn.disabled)return;
+btn.disabled=true;
+copyText(pre.textContent).then(function(ok){setFeedback(!!ok);}).finally(function(){btn.disabled=false;});
+});
+});
+})();
+</script>
+{{end}}
+
 {{define "form_err_banner"}}
 {{if .ErrMsg}}
 <div class="dads-notification-banner rm-notification-banner" data-style="color-chip" data-type="error" role="alert">
@@ -967,10 +1025,18 @@ if(input){input.addEventListener("input",sync);}
 {{end}}
 {{if .OCRJSON}}<details class="dads-disclosure">
 <summary class="dads-disclosure__summary">{{template "dads_disclosure_icon" .}}{{.L.T "run_detail.raw_json"}}</summary>
-<div class="dads-disclosure__content"><pre class="rm-pre">{{.OCRJSON}}</pre></div>
-</details>{{end}}
+<div class="dads-disclosure__content">
+<div class="rm-raw-json-toolbar" data-copy-label="{{.L.T "run_detail.copy_json"}}" data-copied-label="{{.L.T "run_detail.copy_json_done"}}" data-copy-failed-label="{{.L.T "run_detail.copy_json_failed"}}">
+<button type="button" class="dads-button rm-raw-json-copy" data-type="outline" data-size="sm">{{.L.T "run_detail.copy_json"}}</button>
+<span class="rm-raw-json-copy-status dads-u-visually-hidden" aria-live="polite" aria-atomic="true"></span>
+</div>
+<pre class="rm-pre rm-pre--raw-json">{{.OCRJSON}}</pre>
+</div>
+</details>
+{{end}}
 </div>
 {{end}}
+{{if .OCRJSON}}{{template "raw_json_copy_script" .}}{{end}}
 {{template "foot" .}}
 {{end}}
 

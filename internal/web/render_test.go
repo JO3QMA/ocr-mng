@@ -264,6 +264,67 @@ func TestRenderRunDetailSummary(t *testing.T) {
 	}
 }
 
+func TestRenderRunDetailRawJSONDisclosure(t *testing.T) {
+	longJSON := `{"lines":[` + strings.Repeat(`"entry",`, 40) + `"end"]}`
+	run := store.ReviewRun{ID: 1, PRNumber: 2, Status: "success", RepoOwner: "acme", RepoName: "app"}
+
+	t.Run("ja", func(t *testing.T) {
+		rec := httptest.NewRecorder()
+		render(rec, "run_detail", testRunDetail(run, summaryView{}, longJSON))
+		body := rec.Body.String()
+		if rec.Code != 200 {
+			t.Fatalf("status %d", rec.Code)
+		}
+		assertRawJSONDisclosureMarkup(t, body, "JSONをコピー", "コピーしました", "コピーに失敗しました")
+	})
+
+	t.Run("en", func(t *testing.T) {
+		p := testPage()
+		p.L = i18n.New("en")
+		p.Lang = "en"
+		rec := httptest.NewRecorder()
+		render(rec, "run_detail", runDetailFixture{page: p, Run: run, SummaryView: summaryView{}, OCRJSON: longJSON})
+		body := rec.Body.String()
+		if rec.Code != 200 {
+			t.Fatalf("status %d", rec.Code)
+		}
+		assertRawJSONDisclosureMarkup(t, body, "Copy JSON", "Copied", "Copy failed")
+	})
+}
+
+func assertRawJSONDisclosureMarkup(t *testing.T, body, copyLabel, copiedLabel, failedLabel string) {
+	t.Helper()
+	summaryEnd := strings.Index(body, "</summary>")
+	if summaryEnd < 0 {
+		t.Fatal("missing disclosure summary")
+	}
+	if strings.Contains(body[:summaryEnd], "rm-raw-json-copy") {
+		t.Fatal("copy button must not appear inside summary")
+	}
+	for _, want := range []string{
+		`<div class="rm-raw-json-toolbar"`,
+		`data-copy-label="` + copyLabel + `"`,
+		`data-copied-label="` + copiedLabel + `"`,
+		`data-copy-failed-label="` + failedLabel + `"`,
+		`class="dads-button rm-raw-json-copy" data-type="outline" data-size="sm"`,
+		copyLabel,
+		`class="rm-raw-json-copy-status dads-u-visually-hidden" aria-live="polite" aria-atomic="true"`,
+		`__rmRawJsonCopyBound`,
+		`<pre class="rm-pre rm-pre--raw-json">`,
+		`rm-raw-json-toolbar`,
+	} {
+		if !strings.Contains(body, want) {
+			t.Fatalf("missing %q in body", want)
+		}
+	}
+	toolbarIdx := strings.Index(body, `class="rm-raw-json-toolbar"`)
+	preIdx := strings.Index(body, `<pre class="rm-pre rm-pre--raw-json">`)
+	summaryClose := strings.Index(body, "</summary>")
+	if toolbarIdx < summaryClose || preIdx < toolbarIdx {
+		t.Fatalf("toolbar/pre order invalid: summaryClose=%d toolbar=%d pre=%d", summaryClose, toolbarIdx, preIdx)
+	}
+}
+
 func TestRenderRunDetailSummaryBudgetOnly(t *testing.T) {
 	budget := true
 	run := store.ReviewRun{ID: 1, PRNumber: 2, Status: "success", RepoOwner: "acme", RepoName: "app"}
