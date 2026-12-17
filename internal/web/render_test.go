@@ -264,6 +264,67 @@ func TestRenderRunDetailSummary(t *testing.T) {
 	}
 }
 
+func TestRenderRunDetailRawJSONDisclosure(t *testing.T) {
+	longJSON := `{"lines":[` + strings.Repeat(`"entry",`, 40) + `"end"]}`
+	run := store.ReviewRun{ID: 1, PRNumber: 2, Status: "success", RepoOwner: "acme", RepoName: "app"}
+
+	t.Run("ja", func(t *testing.T) {
+		rec := httptest.NewRecorder()
+		render(rec, "run_detail", testRunDetail(run, summaryView{}, longJSON))
+		body := rec.Body.String()
+		if rec.Code != 200 {
+			t.Fatalf("status %d", rec.Code)
+		}
+		assertRawJSONDisclosureMarkup(t, body, "JSONをコピー", "コピーしました", "コピーに失敗しました")
+	})
+
+	t.Run("en", func(t *testing.T) {
+		p := testPage()
+		p.L = i18n.New("en")
+		p.Lang = "en"
+		rec := httptest.NewRecorder()
+		render(rec, "run_detail", runDetailFixture{page: p, Run: run, SummaryView: summaryView{}, OCRJSON: longJSON})
+		body := rec.Body.String()
+		if rec.Code != 200 {
+			t.Fatalf("status %d", rec.Code)
+		}
+		assertRawJSONDisclosureMarkup(t, body, "Copy JSON", "Copied", "Copy failed")
+	})
+}
+
+func assertRawJSONDisclosureMarkup(t *testing.T, body, copyLabel, copiedLabel, failedLabel string) {
+	t.Helper()
+	summaryEnd := strings.Index(body, "</summary>")
+	if summaryEnd < 0 {
+		t.Fatal("missing disclosure summary")
+	}
+	if strings.Contains(body[:summaryEnd], "rm-raw-json-copy") {
+		t.Fatal("copy button must not appear inside summary")
+	}
+	for _, want := range []string{
+		`<div class="rm-raw-json-toolbar"`,
+		`data-copy-label="` + copyLabel + `"`,
+		`data-copied-label="` + copiedLabel + `"`,
+		`data-copy-failed-label="` + failedLabel + `"`,
+		`class="dads-button rm-raw-json-copy" data-type="outline" data-size="sm"`,
+		copyLabel,
+		`class="rm-raw-json-copy-status dads-u-visually-hidden" aria-live="polite" aria-atomic="true"`,
+		`__rmRawJsonCopyBound`,
+		`<pre class="rm-pre rm-pre--raw-json">`,
+		`rm-raw-json-toolbar`,
+	} {
+		if !strings.Contains(body, want) {
+			t.Fatalf("missing %q in body", want)
+		}
+	}
+	toolbarIdx := strings.Index(body, `class="rm-raw-json-toolbar"`)
+	preIdx := strings.Index(body, `<pre class="rm-pre rm-pre--raw-json">`)
+	summaryClose := strings.Index(body, "</summary>")
+	if toolbarIdx < summaryClose || preIdx < toolbarIdx {
+		t.Fatalf("toolbar/pre order invalid: summaryClose=%d toolbar=%d pre=%d", summaryClose, toolbarIdx, preIdx)
+	}
+}
+
 func TestRenderRunDetailSummaryBudgetOnly(t *testing.T) {
 	budget := true
 	run := store.ReviewRun{ID: 1, PRNumber: 2, Status: "success", RepoOwner: "acme", RepoName: "app"}
@@ -279,6 +340,68 @@ func TestRenderRunDetailSummaryBudgetOnly(t *testing.T) {
 	}
 	if !strings.Contains(body, "OCR結果") {
 		t.Fatalf("missing OCR card in %q", body)
+	}
+}
+
+func TestRenderDashboardFailedErrorSummary(t *testing.T) {
+	longOCR := "ocr failed:\n" + strings.Repeat("log line with details ", 30)
+	truncated := dashboardErrorSummary(longOCR)
+	run := store.ReviewRun{
+		ID: 42, RepoID: 1, PRNumber: 99, Status: "failed",
+		ErrorMessage: longOCR, RepoOwner: "acme", RepoName: "app",
+	}
+	rec := httptest.NewRecorder()
+	render(rec, "dashboard", struct {
+		page
+		RepoCount       int
+		HostCount       int
+		Runs            any
+		FailedRuns      []store.ReviewRun
+		Failed24h       int
+		RunningCount    int
+		RecentCount     int
+		ShowSetupNotice bool
+	}{page: testPage(), FailedRuns: []store.ReviewRun{run}, Failed24h: 1})
+	body := rec.Body.String()
+	if rec.Code != 200 {
+		t.Fatalf("status %d", rec.Code)
+	}
+	if !strings.Contains(body, `class="dashboard-failed-item__link"`) {
+		t.Fatalf("missing link wrapper")
+	}
+	if !strings.Contains(body, `class="dashboard-failed-item__error"`) {
+		t.Fatalf("missing error summary element")
+	}
+	if strings.Contains(body, longOCR) {
+		t.Fatalf("full error should not appear on dashboard")
+	}
+	if !strings.Contains(body, truncated) {
+		t.Fatalf("missing truncated summary %q", truncated)
+	}
+	idxLink := strings.Index(body, `class="dashboard-failed-item__link"`)
+	idxErr := strings.Index(body, `class="dashboard-failed-item__error"`)
+	if idxLink == -1 || idxErr == -1 || idxLink > idxErr {
+		t.Fatalf("link should precede error summary")
+	}
+}
+
+func TestRenderRunDetailFailedErrorScrollBody(t *testing.T) {
+	longOCR := "ocr failed:\nline1\nline2\n" + strings.Repeat("x", 500)
+	run := store.ReviewRun{
+		ID: 7, RepoID: 2, PRNumber: 11, Status: "failed",
+		ErrorMessage: longOCR, RepoOwner: "acme", RepoName: "app",
+	}
+	rec := httptest.NewRecorder()
+	render(rec, "run_detail", testRunDetail(run, summaryView{}, ""))
+	body := rec.Body.String()
+	if rec.Code != 200 {
+		t.Fatalf("status %d", rec.Code)
+	}
+	if !strings.Contains(body, `class="run-detail-error-body"`) {
+		t.Fatalf("missing scroll container")
+	}
+	if !strings.Contains(body, longOCR) {
+		t.Fatalf("full error should appear on detail page")
 	}
 }
 
