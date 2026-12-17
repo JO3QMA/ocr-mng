@@ -365,8 +365,8 @@ func TestLLMProviderEditSyncsModels(t *testing.T) {
 	if !strings.Contains(body, "gpt-3.5-turbo") {
 		t.Fatalf("expected synced model in api section: %s", body)
 	}
-	if !strings.Contains(body, "New!!") {
-		t.Fatalf("expected New!! badge: %s", body)
+	if !strings.Contains(body, `dads-chip-label`) || !strings.Contains(body, ">NEW<") {
+		t.Fatalf("expected NEW chip label: %s", body)
 	}
 	if strings.Contains(body, "sk-test") {
 		t.Fatal("api key leaked")
@@ -508,5 +508,43 @@ func TestLLMProviderModelsResyncAllowsEmptyName(t *testing.T) {
 	}
 	if !strings.Contains(body, "gpt-3.5-turbo") {
 		t.Fatalf("expected resync success: %s", body)
+	}
+}
+
+func TestLLMProviderFormAPIModelListHTML(t *testing.T) {
+	rec := httptest.NewRecorder()
+	render(rec, "llm_provider_form", llmProviderFormView{
+		page:      testPage(),
+		Provider:  store.LLMProvider{ID: 1, Name: "P", Enabled: true},
+		FormTitle: "P",
+		Action:    "/llm-providers/1",
+		APIModels: []llmAPIModelRow{
+			{ID: 10, ModelName: "gpt-4", Enabled: true, ShowNew: true},
+			{ID: 11, ModelName: "gpt-3.5-turbo", Enabled: false, ShowNew: false},
+		},
+		ResyncAction:           "/llm-providers/1/models/resync",
+		BuiltinProviderDocsURL: "https://example.com",
+	})
+	if rec.Code != 200 {
+		t.Fatalf("status %d", rec.Code)
+	}
+	body := rec.Body.String()
+	for _, frag := range []string{
+		`id="api-models-select-all"`,
+		`class="dads-button"`,
+		`data-type="outline"`,
+		`data-size="xs"`,
+		`id="api-models-select-none"`,
+		`class="rm-api-models__scroll"`,
+		`class="rm-api-models__name-label" for="api-model-enabled-10"`,
+		`data-style="outlined" data-color="blue">NEW</span>`,
+		`for="api-model-enabled-11"`,
+	} {
+		if !strings.Contains(body, frag) {
+			t.Fatalf("missing %q in body", frag)
+		}
+	}
+	if strings.Contains(body, "badge") {
+		t.Fatalf("unexpected legacy badge class: %s", body)
 	}
 }

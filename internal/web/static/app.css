@@ -864,3 +864,96 @@ dialog.repo-delete-dialog[open] {
   align-items: center;
   gap: calc(4 / 16 * 1rem);
 }
+
+.rm-api-models {
+  margin-bottom: 0.75rem;
+}
+
+.rm-api-models__toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+}
+
+.rm-api-models__scroll {
+  max-height: 24rem;
+  overflow: auto;
+  border: 1px solid var(--rm-line);
+  border-radius: 0.375rem;
+}
+
+.rm-api-models__table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.rm-api-models__head th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  text-align: left;
+  font-weight: 600;
+  font-size: 0.875rem;
+  padding: 0.5rem 0.75rem;
+  background: var(--color-neutral-white);
+  border-bottom: 1px solid var(--rm-line);
+}
+
+.rm-api-models__th-check {
+  width: 3.75rem;
+  min-width: 3.5rem;
+  max-width: 4rem;
+  padding-left: 0.75rem;
+  padding-right: 0.25rem;
+}
+
+.rm-api-models__th-name {
+  padding-left: 0.25rem;
+}
+
+.rm-api-models__row {
+  border-bottom: 1px solid var(--rm-line);
+}
+
+.rm-api-models__row:last-child {
+  border-bottom: 0;
+}
+
+.rm-api-models__row:hover {
+  background: var(--color-neutral-solid-gray-50);
+}
+
+.rm-api-models__cell-check {
+  width: 3.75rem;
+  min-width: 3.5rem;
+  max-width: 4rem;
+  padding: 0.375rem 0.25rem 0.375rem 0.75rem;
+  vertical-align: middle;
+}
+
+.rm-api-models__cell-name {
+  padding: 0.375rem 0.75rem 0.375rem 0.25rem;
+  vertical-align: middle;
+}
+
+.rm-api-models__name-label {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  cursor: pointer;
+}
+
+.rm-api-models__model-name {
+  word-break: break-all;
+}
+
+.rm-api-models__new-chip {
+  flex-shrink: 0;
+  font-size: 0.75rem;
+  min-height: auto;
+  padding: calc(2 / 16 * 1rem) calc(6 / 16 * 1rem);
+  letter-spacing: 0.04em;
+}

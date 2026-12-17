@@ -150,7 +150,7 @@ var ja = map[string]string{
 	"llm.manual_models_none":                  "手動登録モデルはありません。",
 	"llm.manual_add":                          "手動でモデルを追加",
 	"llm.manual_add_hint":                     "API 一覧に無いモデル名だけ追加できます。",
-	"llm.sync_ok":                             "%d 件追加・%d 件削除（New!! %d 件）",
+	"llm.sync_ok":                             "%d 件追加・%d 件削除（NEW %d 件）",
 	"llm.sync_timeout":                        "モデル一覧の取得がタイムアウトしました。",
 	"llm.sync_unavailable_hint":               "API Base URL と API キーを設定すると、モデル一覧を同期できます。",
 	"llm.delete_confirm":                      "このプロバイダーを削除しますか？",
