@@ -114,9 +114,7 @@ func buildFailureBannerView(loc i18n.Localizer, ctx runFailureContext) failureBa
 		v.Action = loc.T("run_failure.provider_unavailable.action")
 	default:
 		v.Title = loc.T("run_detail.failed_banner")
-		if strings.TrimSpace(ctx.ErrorMessage) != "" {
-			v.Body = ctx.ErrorMessage
-		}
+		// ErrorMessage is shown only inside the open technical-details block.
 	}
 	return v
 }

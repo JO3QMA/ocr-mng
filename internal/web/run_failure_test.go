@@ -81,6 +81,12 @@ func TestBuildFailureBanner_unknownOpenDetails(t *testing.T) {
 	if b.Title != "レビューに失敗しました" {
 		t.Fatalf("title %q", b.Title)
 	}
+	if strings.TrimSpace(b.Body) != "" {
+		t.Fatalf("unknown body should be empty, got %q", b.Body)
+	}
+	if !strings.Contains(b.TechnicalDetails, "llm: no api key") {
+		t.Fatalf("technical details %q", b.TechnicalDetails)
+	}
 }
 
 func TestRenderRunDetailFailureBanners(t *testing.T) {
