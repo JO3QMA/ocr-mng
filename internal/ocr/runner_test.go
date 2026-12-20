@@ -274,6 +274,16 @@ func TestWarningsJSONSkipsEmptyElements(t *testing.T) {
 	}
 }
 
+func TestHasReviewWarnings_partialStatus(t *testing.T) {
+	var result ocr.Result
+	if err := json.Unmarshal([]byte(`{"status":"partial","comments":[]}`), &result); err != nil {
+		t.Fatal(err)
+	}
+	if !result.HasReviewWarnings() {
+		t.Fatal("partial should be treated as incomplete")
+	}
+}
+
 func TestHasReviewWarningsIgnoresCommentRefiled(t *testing.T) {
 	var result ocr.Result
 	raw := `{

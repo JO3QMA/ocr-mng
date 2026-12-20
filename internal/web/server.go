@@ -145,15 +145,16 @@ func (s *Server) dashboard(w http.ResponseWriter, r *http.Request) {
 	if n, err := s.store.CountReviewRunsByStatuses(ctx, "running", "pending"); err == nil {
 		p.RunningCount = n
 	}
+	failedViews := buildDashboardFailedRunViews(p.L, failedRuns)
 	render(w, "dashboard", struct {
 		page
-		RepoCount        int
-		HostCount        int
-		Runs             []store.ReviewRun
-		FailedRuns       []store.ReviewRun
-		Failed24h        int
-		ShowSetupNotice  bool
-	}{page: p, RepoCount: len(repos), HostCount: len(hosts), Runs: runs, FailedRuns: failedRuns,
+		RepoCount       int
+		HostCount       int
+		Runs            []store.ReviewRun
+		FailedRuns      []dashboardFailedRunView
+		Failed24h       int
+		ShowSetupNotice bool
+	}{page: p, RepoCount: len(repos), HostCount: len(hosts), Runs: runs, FailedRuns: failedViews,
 		Failed24h: p.FailedRuns24h, ShowSetupNotice: len(repos) == 0 || len(hosts) == 0})
 }
 
@@ -492,6 +493,8 @@ func (s *Server) runDetail(w http.ResponseWriter, r *http.Request) {
 	ocrJSON := ""
 	var summary ocr.Summary
 	var ocrView ocrResultView
+	var parsedOCR ocr.Result
+	var ocrParsed bool
 	prURL := ""
 	ctx := r.Context()
 	loc := s.page(r, "page.runs").L
@@ -505,12 +508,21 @@ func (s *Server) runDetail(w http.ResponseWriter, r *http.Request) {
 			summary, parsed, ok, raw = parseOCRRunOutput(b)
 			ocrJSON = raw
 			if ok {
+				parsedOCR = parsed
+				ocrParsed = true
 				ocrView = buildOCRResultView(loc, &parsed)
 			} else {
 				slog.WarnContext(ctx, "failed to parse OCR output for UI", "run_id", run.ID)
 			}
 		}
 	}
+	failureCtx := runFailureContext{
+		Result:       parsedOCR,
+		Parsed:       ocrParsed,
+		ErrorMessage: run.ErrorMessage,
+		RunStatus:    run.Status,
+	}
+	failureBanner := buildFailureBannerView(loc, failureCtx)
 	if rv, err := s.store.GetRepo(ctx, run.RepoID); err == nil {
 		if gh, err := s.store.GetGitHost(ctx, rv.GitHostID); err == nil {
 			prURL = FormatPullRequestURL(gh.WebBaseURL, gh.Kind, rv.Owner, rv.Name, run.PRNumber)
@@ -520,14 +532,15 @@ func (s *Server) runDetail(w http.ResponseWriter, r *http.Request) {
 	p.Title = runPrimaryLabel(run)
 	render(w, "run_detail", struct {
 		page
-		Run         store.ReviewRun
-		SummaryView summaryView
-		OCRJSON     string
-		OCRView     ocrResultView
-		PRURL       string
-		Breadcrumbs []breadcrumbItem
+		Run           store.ReviewRun
+		SummaryView   summaryView
+		OCRJSON       string
+		OCRView       ocrResultView
+		PRURL         string
+		Breadcrumbs   []breadcrumbItem
+		FailureBanner failureBannerView
 	}{page: p, Run: run, SummaryView: buildSummaryView(p.L, summary), OCRJSON: ocrJSON, OCRView: ocrView, PRURL: prURL,
-		Breadcrumbs: runDetailBreadcrumbs(p.L, run)})
+		Breadcrumbs: runDetailBreadcrumbs(p.L, run), FailureBanner: failureBanner})
 }
 
 func (s *Server) settingsForm(w http.ResponseWriter, r *http.Request) {

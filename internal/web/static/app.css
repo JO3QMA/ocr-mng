@@ -863,6 +863,24 @@ dialog.repo-delete-dialog[open] {
 
 .dashboard-failed-item__link {
   margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.dashboard-failed-item__chip {
+  flex-shrink: 0;
+}
+
+.rm-failure-banner__action {
+  margin: 0.75rem 0 0;
+  font-size: 0.875rem;
+  color: var(--color-neutral-solid-gray-600);
+}
+
+.rm-failure-banner__details {
+  margin-top: 1rem;
 }
 
 .dashboard-failed-item__error {

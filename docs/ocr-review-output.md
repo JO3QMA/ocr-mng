@@ -8,11 +8,14 @@ Open Code Review CLI が `--format json` で返すレビュー結果の形式。
 
 | フィールド | 型 | 説明 |
 |-----------|-----|------|
-| `status` | string | 実行結果。`"success"` は完了、`"completed_with_errors"` は一部失敗（PR に ⚠ を投稿して Review Run は `failed`）、`"failed"` は全ファイル失敗などの総失敗（PR には投稿せず Review Run は `failed`）。空は旧 OCR 出力 |
+| `status` | string | 実行結果。`"success"` は完了、`"partial"` は一部のみ完了（多くはプロバイダ障害などで未レビューあり。Review Manager は `failed` として扱う）、`"completed_with_errors"` は一部失敗（PR に ⚠ を投稿して Review Run は `failed`）、`"failed"` は全ファイル失敗などの総失敗（PR には投稿せず Review Run は `failed`）。空は旧 OCR 出力 |
 | `summary` | object | レビュー統計（下記）。Review Run 詳細の **OCR Review Summary** として表示 |
 | `tool_calls` | object | OCR が使用したツール呼び出し数 |
 | `comments` | array | 指摘コメントの配列（下記） |
 | `warnings` | array | 警告メッセージ（任意） |
+| `llm` | object | 使用したプロバイダ／モデル（任意。`provider`, `model`） |
+| `manifest` | object | カバレッジ（v1.14+。`terminal_state`, `coverage.selected` / `completed` / `failed[]`） |
+| `retry_report` | object | プロバイダリトライ要約（`failed_requests`, `requests[].attempts[]` に `status_code`, `error_class` 等） |
 | `message` | string | コメント 0 件時のメッセージ（任意）。OCR は指摘 0 件時にクリーン LGTM 定型文 `No comments generated. Looks good to me.` を入れる（劣化ではない）。劣化例: `Some files could not be reviewed due to errors.` / `No supported files changed.` |
 
 ## コメント要素
@@ -55,6 +58,24 @@ Open Code Review CLI が `--format json` で返すレビュー結果の形式。
 3. **フェンス破壊のエスケープ** — 内容中の ` ``` ` は `\`\`\`` に置換する。
 
 `category` / `severity` は前後空白の除去と、表示用の Markdown メタ文字エスケープのみ行い、意味上の値は変更しない。
+
+## `partial` と Review Manager の扱い
+
+- `status: "partial"` または `manifest.terminal_state: "partial"` は、選択ファイルの一部がレビュー完了しなかったことを示す。エンジンは `HasReviewWarnings` と同様に **`failed` Review Run** として完了する（指摘があれば PR には投稿する）。
+- **過去データ互換**: DB 上 `success` のまま OCR JSON が `partial` の Run は、詳細画面で **warning** バナー（`data-type="warning"`）を表示する。分類は `internal/review/runfailure` の `ClassifyReviewRunFailure` を共有する。
+
+## UI 失敗分類とデータ源
+
+Review Run 詳細の失敗バナーとダッシュボード失敗一覧は、共通の分類レイヤ（`ClassifyReviewRunFailure`）を使う。入力は次の優先順で足りる限り DB スキーマを変えずに表示時に決める。
+
+| データ源 | 用途 |
+|----------|------|
+| パース済み `ocr.Result`（`warnings`, `status`, `manifest`, `retry_report`, `llm`, `summary`） | 時間切れ（`review_round_failed` + deadline 文言）、プロバイダ 503（`partial` + `retry_report` / manifest）、カバレッジ件数、プロバイダ名 |
+| `review_runs.error_message` | 技術詳細ブロック、未分類時の本文フォールバック |
+| `OCROutputPath` の JSON | 詳細・ダッシュボードで上記 Result を再構築 |
+
+既知カテゴリの i18n は `run_failure.*`（`internal/web/i18n`）。`summary.budget_exceeded` の警告は OCR 結果セクション内のみとし、失敗バナーとは二重表示しない。
+
 ## 運用上の注意
 
 - GitHub の Apply は `suggestion_code` の文字列を**そのまま**置換する。インデント（タブ・スペース）が欠けると Linter エラーになる。

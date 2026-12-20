@@ -122,11 +122,14 @@ func (w *Warnings) UnmarshalJSON(data []byte) error {
 }
 
 type Result struct {
-	Status   string    `json:"status"`
-	Comments []Comment `json:"comments"`
-	Warnings Warnings  `json:"warnings"`
-	Message  string    `json:"message"`
-	Summary  Summary   `json:"summary"`
+	Status      string      `json:"status"`
+	Comments    []Comment   `json:"comments"`
+	Warnings    Warnings    `json:"warnings"`
+	Message     string      `json:"message"`
+	Summary     Summary     `json:"summary"`
+	LLM         LLMRef      `json:"llm"`
+	Manifest    Manifest    `json:"manifest"`
+	RetryReport RetryReport `json:"retry_report"`
 }
 
 // HasReviewWarnings reports incomplete OCR runs that should fail and keep the trigger label.
@@ -134,7 +137,7 @@ func (r Result) HasReviewWarnings() bool {
 	if len(r.Warnings.Actionable()) > 0 {
 		return true
 	}
-	return r.Status == "completed_with_errors"
+	return r.Status == "completed_with_errors" || r.IsPartialTerminal()
 }
 
 // Failed reports a total OCR failure (all selected items failed), not a partial review.
