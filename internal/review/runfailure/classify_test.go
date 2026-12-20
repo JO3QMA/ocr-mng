@@ -158,9 +158,39 @@ func TestClassify_errorMessage_reviewTimeout(t *testing.T) {
 
 func TestClassify_errorMessage_provider503(t *testing.T) {
 	cls := runfailure.ClassifyReviewRunFailure(runfailure.Input{
-		ErrorMessage: "subtask failed: HTTP 503 Service Unavailable",
+		ErrorMessage: "ocr review failed: subtask failed: HTTP 503 Service Unavailable",
 	})
 	if cls.Category != runfailure.CategoryProviderUnavailable {
+		t.Fatalf("got %q", cls.Category)
+	}
+}
+
+func TestClassify_errorMessage_provider503_ignoresNonOCR(t *testing.T) {
+	cls := runfailure.ClassifyReviewRunFailure(runfailure.Input{
+		Result: ocr.Result{Status: "partial", Manifest: ocr.Manifest{TerminalState: "partial"}},
+		ErrorMessage: "remove label: HTTP 503 Service Unavailable",
+	})
+	if cls.Category == runfailure.CategoryProviderUnavailable {
+		t.Fatalf("non-OCR 503 should not classify as provider, got %q", cls.Category)
+	}
+}
+
+func TestClassify_warningColon503_ignored(t *testing.T) {
+	result := ocr.Result{
+		Warnings: ocr.Warnings{{Type: "subtask_error", Message: "error at foo.go:503 in batch"}},
+	}
+	cls := runfailure.ClassifyReviewRunFailure(runfailure.Input{Result: result})
+	if cls.Category == runfailure.CategoryProviderUnavailable {
+		t.Fatal("line number :503 must not match provider 503")
+	}
+}
+
+func TestClassify_reviewTimeout_subtaskErrorDeadline(t *testing.T) {
+	result := ocr.Result{
+		Warnings: ocr.Warnings{{Type: "subtask_error", Message: "context deadline exceeded"}},
+	}
+	cls := runfailure.ClassifyReviewRunFailure(runfailure.Input{Result: result})
+	if cls.Category != runfailure.CategoryReviewTimeout {
 		t.Fatalf("got %q", cls.Category)
 	}
 }

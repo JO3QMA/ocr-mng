@@ -42,7 +42,7 @@ type Classification struct {
 
 var (
 	selectedItemsMessageRE = regexp.MustCompile(`(?i)(\d+)\s+of\s+(\d+)\s+selected item`)
-	warningHTTP503RE       = regexp.MustCompile(`(?i)(?:\b503\b|service unavailable|\bhttp[:\s]+503\b|\bstatus(?:\s+code)?[:\s]*503\b)`)
+	warningHTTP503RE = regexp.MustCompile(`(?i)(?:service unavailable|\bhttp[:\s]+503\b|\bstatus(?:\s+code)?[:\s]*503\b)`)
 )
 
 // ClassifyReviewRunFailure maps OCR output and ErrorMessage to a failure category.
@@ -81,8 +81,10 @@ func reviewTimeoutInError(errMsg string) bool {
 	if msg == "" {
 		return false
 	}
+	if !isOCRErrorMessage(msg) {
+		return false
+	}
 	return strings.Contains(msg, "deadline exceeded") ||
-		strings.Contains(msg, "caller deadline exceeded") ||
 		strings.Contains(msg, "llm request timeout")
 }
 
@@ -97,7 +99,14 @@ func providerUnavailableInError(errMsg string, r ocr.Result) bool {
 	if ocrCompletedWithoutPartial(r) {
 		return false
 	}
+	if !isOCRErrorMessage(strings.ToLower(msg)) {
+		return false
+	}
 	return warningHTTP503RE.MatchString(msg)
+}
+
+func isOCRErrorMessage(lowerMsg string) bool {
+	return strings.Contains(lowerMsg, "ocr review") || strings.HasPrefix(lowerMsg, "llm:")
 }
 
 func ocrCompletedWithoutPartial(r ocr.Result) bool {
@@ -126,7 +135,8 @@ func isReviewTimeout(r ocr.Result) bool {
 }
 
 func isTimeoutWarning(w ocr.Warning) bool {
-	if strings.TrimSpace(w.Type) != ocr.WarningTypeReviewRoundFailed {
+	typ := strings.TrimSpace(w.Type)
+	if typ != "" && typ != ocr.WarningTypeReviewRoundFailed && typ != "subtask_error" {
 		return false
 	}
 	msg := strings.ToLower(strings.TrimSpace(w.Message))
@@ -134,7 +144,6 @@ func isTimeoutWarning(w ocr.Warning) bool {
 		return false
 	}
 	return strings.Contains(msg, "deadline exceeded") ||
-		strings.Contains(msg, "caller deadline exceeded") ||
 		strings.Contains(msg, "llm request timeout")
 }
 

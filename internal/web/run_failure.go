@@ -99,7 +99,7 @@ func buildFailureBannerView(loc i18n.Localizer, ctx runFailureContext) failureBa
 	v := failureBannerView{
 		Show:             true,
 		BannerType:       bannerType,
-		TechnicalDetails: runfailure.BuildTechnicalDetails(ctx.ErrorMessage, cls),
+		TechnicalDetails: buildTechnicalDetails(loc, ctx.ErrorMessage, cls),
 		TechnicalOpen:    cls.Category == runfailure.CategoryUnknown,
 		RetryFormVisible: true,
 	}
@@ -120,11 +120,10 @@ func buildFailureBannerView(loc i18n.Localizer, ctx runFailureContext) failureBa
 }
 
 func providerTitle(loc i18n.Localizer, ev runfailure.Evidence) string {
-	status := ev.HTTPStatus
-	if status == 0 {
-		status = 503
+	if ev.HTTPStatus > 0 {
+		return fmt.Sprintf(loc.T("run_failure.provider_unavailable.title"), ev.HTTPStatus)
 	}
-	return fmt.Sprintf(loc.T("run_failure.provider_unavailable.title"), status)
+	return loc.T("run_failure.provider_unavailable.title_no_status")
 }
 
 func providerBody(loc i18n.Localizer, ev runfailure.Evidence, runStatus string) string {
@@ -139,20 +138,55 @@ func providerBody(loc i18n.Localizer, ev runfailure.Evidence, runStatus string) 
 	} else {
 		body = fmt.Sprintf(loc.T("run_failure.provider_unavailable.body"), a, b)
 	}
-	if providerPartialCompletionNote(runStatus, failed, total) {
+	if providerPartialCompletionNote(failed, total) {
 		body += " " + loc.T("run_failure.provider_unavailable.partial_note")
 	}
 	return body
 }
 
-func providerPartialCompletionNote(runStatus string, failed, total int) bool {
-	if failed <= 0 || total <= 0 || failed >= total {
-		return false
+func providerPartialCompletionNote(failed, total int) bool {
+	return failed > 0 && total > 0 && failed < total
+}
+
+func buildTechnicalDetails(loc i18n.Localizer, errorMessage string, cls runfailure.Classification) string {
+	var b strings.Builder
+	if msg := strings.TrimSpace(errorMessage); msg != "" {
+		b.WriteString(msg)
 	}
-	if runStatus == "success" {
-		return true
+	appendSection := func(heading, body string) {
+		body = strings.TrimSpace(body)
+		if body == "" {
+			return
+		}
+		if b.Len() > 0 {
+			b.WriteString("\n\n")
+		}
+		if heading != "" {
+			b.WriteString(heading)
+			b.WriteString("\n")
+		}
+		b.WriteString(body)
 	}
-	return failed < total
+	if len(cls.Evidence.WarningLines) > 0 {
+		appendSection(loc.T("run_failure.technical.warnings_heading"), strings.Join(cls.Evidence.WarningLines, "\n"))
+	}
+	if cls.Evidence.Elapsed != "" {
+		appendSection("", fmt.Sprintf(loc.T("run_failure.technical.elapsed"), cls.Evidence.Elapsed))
+	}
+	if cls.Evidence.TotalItems > 0 && cls.Evidence.FailedItems > 0 {
+		appendSection("", fmt.Sprintf(loc.T("run_failure.technical.coverage"), cls.Evidence.FailedItems, cls.Evidence.TotalItems))
+	}
+	if cls.Evidence.HTTPStatus > 0 {
+		appendSection("", fmt.Sprintf(loc.T("run_failure.technical.http_status"), cls.Evidence.HTTPStatus))
+	}
+	if cls.Category == runfailure.CategoryProviderUnavailable && cls.Evidence.Provider != "" {
+		line := cls.Evidence.Provider
+		if cls.Evidence.Model != "" {
+			line += " / " + cls.Evidence.Model
+		}
+		appendSection("", fmt.Sprintf(loc.T("run_failure.technical.provider"), line))
+	}
+	return b.String()
 }
 
 func coverageFormatOrder(loc i18n.Localizer, total, failed int) (a, b int) {
@@ -162,12 +196,15 @@ func coverageFormatOrder(loc i18n.Localizer, total, failed int) (a, b int) {
 	return failed, total
 }
 
-func dashboardChipLabel(loc i18n.Localizer, cat runfailure.Category) (label string, show bool) {
+func dashboardChipLabel(loc i18n.Localizer, cat runfailure.Category, ev runfailure.Evidence) (label string, show bool) {
 	switch cat {
 	case runfailure.CategoryReviewTimeout:
 		return loc.T("run_failure.review_timeout.chip"), true
 	case runfailure.CategoryProviderUnavailable:
-		return loc.T("run_failure.provider_unavailable.chip"), true
+		if ev.HTTPStatus > 0 {
+			return loc.T("run_failure.provider_unavailable.chip"), true
+		}
+		return loc.T("run_failure.provider_unavailable.chip_no_status"), true
 	default:
 		return "", false
 	}
@@ -180,14 +217,16 @@ func dashboardFailureSummary(loc i18n.Localizer, ctx runFailureContext, cls runf
 	case runfailure.CategoryProviderUnavailable:
 		ev := cls.Evidence
 		if ev.TotalItems > 0 && ev.FailedItems > 0 {
-			status := ev.HTTPStatus
-			if status == 0 {
-				status = 503
-			}
 			a, b := coverageFormatOrder(loc, ev.TotalItems, ev.FailedItems)
-			return fmt.Sprintf(loc.T("run_failure.provider_unavailable.dashboard_summary"), a, b, status)
+			if ev.HTTPStatus > 0 {
+				return fmt.Sprintf(loc.T("run_failure.provider_unavailable.dashboard_summary"), a, b, ev.HTTPStatus)
+			}
+			return fmt.Sprintf(loc.T("run_failure.provider_unavailable.dashboard_summary_no_status"), a, b)
 		}
-		return loc.T("run_failure.provider_unavailable.dashboard_summary_short")
+		if ev.HTTPStatus > 0 {
+			return loc.T("run_failure.provider_unavailable.dashboard_summary_short")
+		}
+		return loc.T("run_failure.provider_unavailable.dashboard_summary_short_no_status")
 	default:
 		return dashboardErrorSummary(ctx.ErrorMessage)
 	}
@@ -196,7 +235,7 @@ func dashboardFailureSummary(loc i18n.Localizer, ctx runFailureContext, cls runf
 func buildDashboardFailedRunView(loc i18n.Localizer, run store.ReviewRun) dashboardFailedRunView {
 	ctx := loadRunFailureContext(run)
 	cls := classifyFromContext(ctx)
-	chip, showChip := dashboardChipLabel(loc, cls.Category)
+	chip, showChip := dashboardChipLabel(loc, cls.Category, cls.Evidence)
 	summary := dashboardFailureSummary(loc, ctx, cls)
 	v := dashboardFailedRunView{
 		Run:          run,

@@ -14,6 +14,17 @@ func TestCoverageFailureCounts_zeroFailedNotOK(t *testing.T) {
 	}
 }
 
+func TestCoverageFailureCounts_zeroCompletedUsesFailedList(t *testing.T) {
+	r := ocr.Result{Manifest: ocr.Manifest{Coverage: ocr.ManifestCoverage{
+		Selected: 20, Completed: 0,
+		Failed: []ocr.ManifestFailedItem{{Path: "a.go"}, {Path: "b.go"}},
+	}}}
+	failed, total, ok := r.CoverageFailureCounts()
+	if !ok || failed != 2 || total != 20 {
+		t.Fatalf("got failed=%d total=%d ok=%v", failed, total, ok)
+	}
+}
+
 func TestCoverageFailureCounts_capsFailedToTotal(t *testing.T) {
 	r := ocr.Result{Manifest: ocr.Manifest{Coverage: ocr.ManifestCoverage{Selected: 10, Completed: -5}}}
 	failed, total, ok := r.CoverageFailureCounts()

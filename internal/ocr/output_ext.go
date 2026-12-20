@@ -61,19 +61,21 @@ func (r Result) IsPartialTerminal() bool {
 	return strings.TrimSpace(r.Manifest.TerminalState) == "partial"
 }
 
-// CoverageFailureCounts returns failed and total selected item counts when manifest coverage is present.
+// CoverageFailureCounts returns failed and total selected item counts from manifest coverage.
+// ok is true only when failed is at least 1 (no failure count is not reported as success).
 func (r Result) CoverageFailureCounts() (failed, total int, ok bool) {
 	c := r.Manifest.Coverage
 	if c.Selected <= 0 {
 		return 0, 0, false
 	}
 	total = c.Selected
-	failed = c.Selected - c.Completed
-	if failed < 0 && len(c.Failed) > 0 {
+	if c.Completed <= 0 && len(c.Failed) > 0 {
 		failed = len(c.Failed)
-	}
-	if failed <= 0 && len(c.Failed) > 0 {
-		failed = len(c.Failed)
+	} else {
+		failed = c.Selected - c.Completed
+		if failed <= 0 && len(c.Failed) > 0 {
+			failed = len(c.Failed)
+		}
 	}
 	if failed <= 0 {
 		return 0, 0, false
@@ -86,9 +88,5 @@ func (r Result) CoverageFailureCounts() (failed, total int, ok bool) {
 
 // ProviderLabel returns a short provider name for UI when present.
 func (r Result) ProviderLabel() string {
-	p := strings.TrimSpace(r.LLM.Provider)
-	if p != "" {
-		return p
-	}
-	return ""
+	return strings.TrimSpace(r.LLM.Provider)
 }

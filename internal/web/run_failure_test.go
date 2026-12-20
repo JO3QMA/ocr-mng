@@ -134,20 +134,24 @@ func TestDashboardFailedRunView_fromOCRFile(t *testing.T) {
 		OCROutputPath: path, RepoOwner: "o", RepoName: "r",
 	}
 	v := buildDashboardFailedRunView(testPage().L, run)
-	if !v.ShowChip || v.ChipLabel != "プロバイダ503" {
+	if !v.ShowChip || v.ChipLabel != "プロバイダ 503" {
 		t.Fatalf("chip %+v", v)
 	}
-	if !strings.Contains(v.ErrorSummary, "20ファイル中18件") {
+	if !strings.Contains(v.ErrorSummary, "20 ファイル中 18 件") {
 		t.Fatalf("summary %q", v.ErrorSummary)
 	}
 }
 
 func TestBuildTechnicalDetails_includesWarnings(t *testing.T) {
+	loc := testPage().L
 	cls := runfailure.ClassifyReviewRunFailure(runfailure.Input{
 		Result: ocr.Result{Warnings: ocr.Warnings{{Message: "boom"}}},
 	})
-	details := runfailure.BuildTechnicalDetails("err msg", cls)
+	details := buildTechnicalDetails(loc, "err msg", cls)
 	if !strings.Contains(details, "err msg") || !strings.Contains(details, "boom") {
 		t.Fatalf("details %q", details)
+	}
+	if !strings.Contains(details, "警告:") {
+		t.Fatalf("expected localized warnings heading in %q", details)
 	}
 }
