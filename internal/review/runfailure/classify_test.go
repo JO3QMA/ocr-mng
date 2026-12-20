@@ -1,0 +1,138 @@
+package runfailure_test
+
+import (
+	"testing"
+
+	"github.com/jo3qma/ocr-mng/internal/ocr"
+	"github.com/jo3qma/ocr-mng/internal/review/runfailure"
+)
+
+func TestClassify_reviewTimeoutBeforeProvider503(t *testing.T) {
+	t.Parallel()
+	result := ocr.Result{
+		Status: "partial",
+		Warnings: ocr.Warnings{{
+			Type:    ocr.WarningTypeReviewRoundFailed,
+			Message: "round 2: LLM completion error: caller deadline exceeded: context deadline exceeded",
+		}},
+		Manifest: ocr.Manifest{
+			TerminalState: "partial",
+			Coverage: ocr.ManifestCoverage{
+				Selected:  10,
+				Completed: 2,
+				Failed: []ocr.ManifestFailedItem{{
+					Classification: "provider",
+				}},
+			},
+		},
+		RetryReport: ocr.RetryReport{
+			Requests: []ocr.RetryRequest{{
+				Attempts: []ocr.RetryAttempt{{StatusCode: 503, ErrorClass: "provider"}},
+			}},
+		},
+	}
+	cls := runfailure.ClassifyReviewRunFailure(runfailure.Input{Result: result})
+	if cls.Category != runfailure.CategoryReviewTimeout {
+		t.Fatalf("category %q, want review_timeout", cls.Category)
+	}
+}
+
+func TestClassify_reviewTimeout_deadline(t *testing.T) {
+	result := ocr.Result{
+		Warnings: ocr.Warnings{{
+			Type:    ocr.WarningTypeReviewRoundFailed,
+			Message: "round 1: context deadline exceeded",
+		}},
+	}
+	cls := runfailure.ClassifyReviewRunFailure(runfailure.Input{Result: result})
+	if cls.Category != runfailure.CategoryReviewTimeout {
+		t.Fatalf("got %q", cls.Category)
+	}
+}
+
+func TestClassify_reviewTimeout_excludesRoundFailedWithoutDeadline(t *testing.T) {
+	result := ocr.Result{
+		Warnings: ocr.Warnings{{
+			Type:    ocr.WarningTypeReviewRoundFailed,
+			Message: "round 1: model refused request",
+		}},
+	}
+	cls := runfailure.ClassifyReviewRunFailure(runfailure.Input{Result: result})
+	if cls.Category != runfailure.CategoryUnknown {
+		t.Fatalf("got %q", cls.Category)
+	}
+}
+
+func TestClassify_reviewTimeout_ignoresCommentRefiled(t *testing.T) {
+	result := ocr.Result{
+		Warnings: ocr.Warnings{{
+			Type:    ocr.WarningTypeCommentRefiled,
+			Message: "deadline exceeded should not match",
+		}},
+	}
+	cls := runfailure.ClassifyReviewRunFailure(runfailure.Input{Result: result})
+	if cls.Category != runfailure.CategoryUnknown {
+		t.Fatalf("got %q", cls.Category)
+	}
+}
+
+func TestClassify_provider503_partialSample(t *testing.T) {
+	result := ocr.Result{
+		Status:  "partial",
+		Message: "Review partially complete: 1 finding(s); 18 of 20 selected item(s) failed.",
+		LLM:     ocr.LLMRef{Provider: "OpenCode-Go-openai", Model: "deepseek-v4.1-flash"},
+		Manifest: ocr.Manifest{
+			TerminalState: "partial",
+			Coverage: ocr.ManifestCoverage{
+				Selected:  20,
+				Completed: 2,
+				Failed: []ocr.ManifestFailedItem{
+					{Path: "a.go", Classification: "provider"},
+					{Path: "b.go", Classification: "provider"},
+				},
+			},
+		},
+		RetryReport: ocr.RetryReport{
+			Requests: []ocr.RetryRequest{{
+				Attempts: []ocr.RetryAttempt{{StatusCode: 503, ErrorClass: "provider", FailurePhase: "http"}},
+			}},
+		},
+		Summary: ocr.Summary{Elapsed: "3m56s"},
+	}
+	cls := runfailure.ClassifyReviewRunFailure(runfailure.Input{Result: result})
+	if cls.Category != runfailure.CategoryProviderUnavailable {
+		t.Fatalf("got %q", cls.Category)
+	}
+	if cls.Evidence.FailedItems != 18 || cls.Evidence.TotalItems != 20 {
+		t.Fatalf("counts %+v", cls.Evidence)
+	}
+	if cls.Evidence.Provider != "OpenCode-Go-openai" {
+		t.Fatalf("provider %q", cls.Evidence.Provider)
+	}
+}
+
+func TestClassify_provider503_warningFallback(t *testing.T) {
+	result := ocr.Result{
+		Warnings: ocr.Warnings{{Type: "subtask_error", Message: "HTTP 503 Service Unavailable"}},
+	}
+	cls := runfailure.ClassifyReviewRunFailure(runfailure.Input{Result: result})
+	if cls.Category != runfailure.CategoryProviderUnavailable {
+		t.Fatalf("got %q", cls.Category)
+	}
+}
+
+func TestClassify_partialWithoutProviderSignals_unknown(t *testing.T) {
+	result := ocr.Result{Status: "partial", Message: "partial without provider hints"}
+	cls := runfailure.ClassifyReviewRunFailure(runfailure.Input{Result: result})
+	if cls.Category != runfailure.CategoryUnknown {
+		t.Fatalf("got %q", cls.Category)
+	}
+}
+
+func TestClassify_completedWithErrors_unknown(t *testing.T) {
+	result := ocr.Result{Status: "completed_with_errors"}
+	cls := runfailure.ClassifyReviewRunFailure(runfailure.Input{Result: result})
+	if cls.Category != runfailure.CategoryUnknown {
+		t.Fatalf("got %q", cls.Category)
+	}
+}

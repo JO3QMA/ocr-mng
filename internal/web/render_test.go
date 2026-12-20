@@ -22,16 +22,22 @@ func testPage() page {
 
 type runDetailFixture struct {
 	page
-	Run         store.ReviewRun
-	SummaryView summaryView
-	OCRJSON     string
-	OCRView     ocrResultView
-	PRURL       string
-	Breadcrumbs []breadcrumbItem
+	Run           store.ReviewRun
+	SummaryView   summaryView
+	OCRJSON       string
+	OCRView       ocrResultView
+	PRURL         string
+	Breadcrumbs   []breadcrumbItem
+	FailureBanner failureBannerView
 }
 
 func testRunDetail(run store.ReviewRun, summary summaryView, ocrJSON string) runDetailFixture {
-	return runDetailFixture{page: testPage(), Run: run, SummaryView: summary, OCRJSON: ocrJSON}
+	fix := runDetailFixture{page: testPage(), Run: run, SummaryView: summary, OCRJSON: ocrJSON}
+	fix.FailureBanner = buildFailureBannerView(fix.L, runFailureContext{
+		ErrorMessage: run.ErrorMessage,
+		RunStatus:    run.Status,
+	})
+	return fix
 }
 
 func TestFormatCommaInt64(t *testing.T) {
@@ -351,17 +357,22 @@ func TestRenderDashboardFailedErrorSummary(t *testing.T) {
 		ErrorMessage: longOCR, RepoOwner: "acme", RepoName: "app",
 	}
 	rec := httptest.NewRecorder()
+	loc := testPage().L
+	failedView := dashboardFailedRunView{
+		Run: run, ErrorSummary: truncated, ShowErrorLine: true,
+	}
 	render(rec, "dashboard", struct {
 		page
 		RepoCount       int
 		HostCount       int
 		Runs            any
-		FailedRuns      []store.ReviewRun
+		FailedRuns      []dashboardFailedRunView
 		Failed24h       int
 		RunningCount    int
 		RecentCount     int
 		ShowSetupNotice bool
-	}{page: testPage(), FailedRuns: []store.ReviewRun{run}, Failed24h: 1})
+	}{page: testPage(), FailedRuns: []dashboardFailedRunView{failedView}, Failed24h: 1})
+	_ = loc
 	body := rec.Body.String()
 	if rec.Code != 200 {
 		t.Fatalf("status %d", rec.Code)
@@ -391,8 +402,11 @@ func TestRenderRunDetailFailedErrorScrollBody(t *testing.T) {
 		ID: 7, RepoID: 2, PRNumber: 11, Status: "failed",
 		ErrorMessage: longOCR, RepoOwner: "acme", RepoName: "app",
 	}
+	fix := testRunDetail(run, summaryView{}, "")
+	fix.FailureBanner.TechnicalDetails = longOCR
+	fix.FailureBanner.TechnicalOpen = true
 	rec := httptest.NewRecorder()
-	render(rec, "run_detail", testRunDetail(run, summaryView{}, ""))
+	render(rec, "run_detail", fix)
 	body := rec.Body.String()
 	if rec.Code != 200 {
 		t.Fatalf("status %d", rec.Code)

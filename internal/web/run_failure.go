@@ -1,0 +1,215 @@
+package web
+
+import (
+	"fmt"
+	"strings"
+
+	"github.com/jo3qma/ocr-mng/internal/ocr"
+	"github.com/jo3qma/ocr-mng/internal/review/runfailure"
+	"github.com/jo3qma/ocr-mng/internal/store"
+	"github.com/jo3qma/ocr-mng/internal/web/i18n"
+)
+
+// failureBannerView is the run_detail notification banner for classified failures.
+type failureBannerView struct {
+	Show              bool
+	BannerType        string // error | warning
+	Title             string
+	Body              string
+	Action            string
+	TechnicalDetails  string
+	TechnicalOpen     bool
+	RetryFormVisible  bool
+}
+
+type dashboardFailedRunView struct {
+	Run           store.ReviewRun
+	ChipLabel     string
+	ShowChip      bool
+	ErrorSummary  string
+	ShowErrorLine bool
+}
+
+type runFailureContext struct {
+	Result       ocr.Result
+	Parsed       bool
+	ErrorMessage string
+	RunStatus    string
+}
+
+func loadRunFailureContext(run store.ReviewRun) runFailureContext {
+	ctx := runFailureContext{
+		ErrorMessage: run.ErrorMessage,
+		RunStatus:    run.Status,
+	}
+	if run.OCROutputPath == "" {
+		return ctx
+	}
+	b, err := readOCROutputLimited(run.OCROutputPath)
+	if err != nil {
+		return ctx
+	}
+	_, result, ok, _ := parseOCRRunOutput(b)
+	if ok {
+		ctx.Result = result
+		ctx.Parsed = true
+	}
+	return ctx
+}
+
+func classifyFromContext(ctx runFailureContext) runfailure.Classification {
+	if !ctx.Parsed && strings.TrimSpace(ctx.ErrorMessage) == "" {
+		return runfailure.Classification{Category: runfailure.CategoryUnknown}
+	}
+	return runfailure.ClassifyReviewRunFailure(runfailure.Input{
+		Result:       ctx.Result,
+		ErrorMessage: ctx.ErrorMessage,
+	})
+}
+
+func failureBannerType(runStatus string, result ocr.Result, cat runfailure.Category) string {
+	if cat == runfailure.CategoryProviderUnavailable &&
+		runStatus == "success" &&
+		result.IsPartialTerminal() {
+		return "warning"
+	}
+	return "error"
+}
+
+func shouldShowFailureBanner(ctx runFailureContext, cls runfailure.Classification, bannerType string) bool {
+	if ctx.RunStatus == "failed" {
+		if cls.Category != runfailure.CategoryUnknown {
+			return true
+		}
+		return strings.TrimSpace(ctx.ErrorMessage) != ""
+	}
+	if ctx.RunStatus == "success" && bannerType == "warning" &&
+		cls.Category == runfailure.CategoryProviderUnavailable {
+		return true
+	}
+	return false
+}
+
+func buildFailureBannerView(loc i18n.Localizer, ctx runFailureContext) failureBannerView {
+	cls := classifyFromContext(ctx)
+	bannerType := failureBannerType(ctx.RunStatus, ctx.Result, cls.Category)
+	if !shouldShowFailureBanner(ctx, cls, bannerType) {
+		return failureBannerView{}
+	}
+	v := failureBannerView{
+		Show:             true,
+		BannerType:       bannerType,
+		TechnicalDetails: runfailure.BuildTechnicalDetails(ctx.ErrorMessage, cls),
+		TechnicalOpen:    cls.Category == runfailure.CategoryUnknown,
+		RetryFormVisible: true,
+	}
+	switch cls.Category {
+	case runfailure.CategoryReviewTimeout:
+		v.Title = loc.T("run_failure.review_timeout.title")
+		v.Body = loc.T("run_failure.review_timeout.body")
+		v.Action = loc.T("run_failure.review_timeout.action")
+	case runfailure.CategoryProviderUnavailable:
+		v.Title = providerTitle(loc, cls.Evidence)
+		v.Body = providerBody(loc, cls.Evidence, ctx.RunStatus)
+		v.Action = loc.T("run_failure.provider_unavailable.action")
+	default:
+		v.Title = loc.T("run_detail.failed_banner")
+		if strings.TrimSpace(ctx.ErrorMessage) != "" {
+			v.Body = ctx.ErrorMessage
+		}
+	}
+	return v
+}
+
+func providerTitle(loc i18n.Localizer, ev runfailure.Evidence) string {
+	status := ev.HTTPStatus
+	if status == 0 {
+		status = 503
+	}
+	return fmt.Sprintf(loc.T("run_failure.provider_unavailable.title"), status)
+}
+
+func providerBody(loc i18n.Localizer, ev runfailure.Evidence, runStatus string) string {
+	failed, total := ev.FailedItems, ev.TotalItems
+	if total <= 0 {
+		return loc.T("run_failure.provider_unavailable.body_no_counts")
+	}
+	a, b := coverageFormatOrder(loc, total, failed)
+	if ev.Provider != "" {
+		body := fmt.Sprintf(loc.T("run_failure.provider_unavailable.body_with_provider"), ev.Provider, a, b)
+		if runStatus == "success" && loc.Lang() == "ja" {
+			// body_with_provider already includes the partial note in ja.
+			return body
+		}
+		if runStatus == "success" {
+			body += " " + loc.T("run_failure.provider_unavailable.partial_note")
+		}
+		return body
+	}
+	body := fmt.Sprintf(loc.T("run_failure.provider_unavailable.body"), a, b)
+	if runStatus == "success" {
+		body += " " + loc.T("run_failure.provider_unavailable.partial_note")
+	}
+	return body
+}
+
+func coverageFormatOrder(loc i18n.Localizer, total, failed int) (a, b int) {
+	if loc.Lang() == "ja" {
+		return total, failed
+	}
+	return failed, total
+}
+
+func dashboardChipLabel(loc i18n.Localizer, cat runfailure.Category) (label string, show bool) {
+	switch cat {
+	case runfailure.CategoryReviewTimeout:
+		return loc.T("run_failure.review_timeout.chip"), true
+	case runfailure.CategoryProviderUnavailable:
+		return loc.T("run_failure.provider_unavailable.chip"), true
+	default:
+		return "", false
+	}
+}
+
+func dashboardFailureSummary(loc i18n.Localizer, ctx runFailureContext, cls runfailure.Classification) string {
+	switch cls.Category {
+	case runfailure.CategoryReviewTimeout:
+		return loc.T("run_failure.review_timeout.dashboard_summary")
+	case runfailure.CategoryProviderUnavailable:
+		ev := cls.Evidence
+		if ev.TotalItems > 0 && ev.FailedItems > 0 {
+			status := ev.HTTPStatus
+			if status == 0 {
+				status = 503
+			}
+			a, b := coverageFormatOrder(loc, ev.TotalItems, ev.FailedItems)
+			return fmt.Sprintf(loc.T("run_failure.provider_unavailable.dashboard_summary"), a, b, status)
+		}
+		return loc.T("run_failure.provider_unavailable.dashboard_summary_short")
+	default:
+		return dashboardErrorSummary(ctx.ErrorMessage)
+	}
+}
+
+func buildDashboardFailedRunView(loc i18n.Localizer, run store.ReviewRun) dashboardFailedRunView {
+	ctx := loadRunFailureContext(run)
+	cls := classifyFromContext(ctx)
+	chip, showChip := dashboardChipLabel(loc, cls.Category)
+	summary := dashboardFailureSummary(loc, ctx, cls)
+	v := dashboardFailedRunView{
+		Run:          run,
+		ChipLabel:    chip,
+		ShowChip:     showChip,
+		ErrorSummary: summary,
+	}
+	v.ShowErrorLine = strings.TrimSpace(summary) != ""
+	return v
+}
+
+func buildDashboardFailedRunViews(loc i18n.Localizer, runs []store.ReviewRun) []dashboardFailedRunView {
+	out := make([]dashboardFailedRunView, len(runs))
+	for i, run := range runs {
+		out[i] = buildDashboardFailedRunView(loc, run)
+	}
+	return out
+}
