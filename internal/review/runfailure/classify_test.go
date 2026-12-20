@@ -136,3 +136,93 @@ func TestClassify_completedWithErrors_unknown(t *testing.T) {
 		t.Fatalf("got %q", cls.Category)
 	}
 }
+
+func TestClassify_warning503_ignoresSubstring1503ms(t *testing.T) {
+	result := ocr.Result{
+		Warnings: ocr.Warnings{{Type: "subtask_error", Message: "elapsed 1503ms waiting for model"}},
+	}
+	cls := runfailure.ClassifyReviewRunFailure(runfailure.Input{Result: result})
+	if cls.Category == runfailure.CategoryProviderUnavailable {
+		t.Fatal("1503ms should not match HTTP 503")
+	}
+}
+
+func TestClassify_errorMessage_reviewTimeout(t *testing.T) {
+	cls := runfailure.ClassifyReviewRunFailure(runfailure.Input{
+		ErrorMessage: "context deadline exceeded during ocr review",
+	})
+	if cls.Category != runfailure.CategoryReviewTimeout {
+		t.Fatalf("got %q", cls.Category)
+	}
+}
+
+func TestClassify_errorMessage_provider503(t *testing.T) {
+	cls := runfailure.ClassifyReviewRunFailure(runfailure.Input{
+		ErrorMessage: "subtask failed: HTTP 503 Service Unavailable",
+	})
+	if cls.Category != runfailure.CategoryProviderUnavailable {
+		t.Fatalf("got %q", cls.Category)
+	}
+}
+
+func TestClassify_retryRecovered_notProvider(t *testing.T) {
+	result := ocr.Result{
+		Status: "success",
+		RetryReport: ocr.RetryReport{
+			Requests: []ocr.RetryRequest{{
+				Outcome: "succeeded",
+				Attempts: []ocr.RetryAttempt{
+					{StatusCode: 503, ErrorClass: "provider"},
+					{StatusCode: 200, Outcome: "success"},
+				},
+			}},
+		},
+	}
+	cls := runfailure.ClassifyReviewRunFailure(runfailure.Input{
+		Result:       result,
+		ErrorMessage: "remove label: forbidden",
+	})
+	if cls.Category == runfailure.CategoryProviderUnavailable {
+		t.Fatalf("recovered retry should not classify as provider, got %q", cls.Category)
+	}
+}
+
+func TestClassify_partial_manifestRequiresMajority(t *testing.T) {
+	result := ocr.Result{
+		Status: "partial",
+		Manifest: ocr.Manifest{
+			TerminalState: "partial",
+			Coverage: ocr.ManifestCoverage{
+				Selected: 20,
+				Failed: []ocr.ManifestFailedItem{
+					{Classification: "config"},
+					{Classification: "timeout"},
+					{Classification: "provider"},
+				},
+			},
+		},
+	}
+	cls := runfailure.ClassifyReviewRunFailure(runfailure.Input{Result: result})
+	if cls.Category == runfailure.CategoryProviderUnavailable {
+		t.Fatal("single provider failure in manifest should not classify without majority or 503")
+	}
+}
+
+func TestClassify_gatherEvidence_skipsZeroFailedCounts(t *testing.T) {
+	result := ocr.Result{
+		Status:  "partial",
+		Message: "18 of 20 selected item(s) failed.",
+		Manifest: ocr.Manifest{
+			Coverage: ocr.ManifestCoverage{Selected: 20, Completed: 20},
+		},
+		RetryReport: ocr.RetryReport{
+			Requests: []ocr.RetryRequest{{
+				Attempts: []ocr.RetryAttempt{{StatusCode: 503, ErrorClass: "provider"}},
+			}},
+		},
+	}
+	cls := runfailure.ClassifyReviewRunFailure(runfailure.Input{Result: result})
+	if cls.Evidence.FailedItems != 18 || cls.Evidence.TotalItems != 20 {
+		t.Fatalf("evidence %+v", cls.Evidence)
+	}
+}

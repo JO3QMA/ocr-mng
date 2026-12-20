@@ -315,7 +315,7 @@ var en = map[string]string{
 	"run_failure.review_timeout.dashboard_summary":       "Open Code Review timed out.",
 	"run_failure.provider_unavailable.title":             "LLM provider temporarily unavailable (HTTP %d)",
 	"run_failure.provider_unavailable.body":              "The LLM provider was temporarily unavailable; %d of %d files could not be reviewed.",
-	"run_failure.provider_unavailable.body_with_provider": "The LLM provider (%s) was temporarily unavailable; %d of %d files could not be reviewed. Only findings from completed files are shown.",
+	"run_failure.provider_unavailable.body_with_provider": "The LLM provider (%s) was temporarily unavailable; %d of %d files could not be reviewed.",
 	"run_failure.provider_unavailable.body_no_counts":    "The LLM provider was temporarily unavailable; some files could not be reviewed.",
 	"run_failure.provider_unavailable.partial_note":      "Only findings from completed files are shown.",
 	"run_failure.provider_unavailable.action":            "This is not a code defect. Retry later, or review provider load, model choice, and concurrency.",

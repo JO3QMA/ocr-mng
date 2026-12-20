@@ -12,9 +12,9 @@ import (
 type Category string
 
 const (
-	CategoryReviewTimeout         Category = "review_timeout"
-	CategoryProviderUnavailable   Category = "provider_unavailable"
-	CategoryUnknown               Category = "unknown"
+	CategoryReviewTimeout       Category = "review_timeout"
+	CategoryProviderUnavailable Category = "provider_unavailable"
+	CategoryUnknown             Category = "unknown"
 )
 
 // Input is the data used to classify a Review Run failure for display.
@@ -40,16 +40,19 @@ type Classification struct {
 	Evidence Evidence
 }
 
-var selectedItemsMessageRE = regexp.MustCompile(`(?i)(\d+)\s+of\s+(\d+)\s+selected item`)
+var (
+	selectedItemsMessageRE = regexp.MustCompile(`(?i)(\d+)\s+of\s+(\d+)\s+selected item`)
+	warningHTTP503RE       = regexp.MustCompile(`(?i)(?:\b503\b|service unavailable|\bhttp[:\s]+503\b|\bstatus(?:\s+code)?[:\s]*503\b)`)
+)
 
 // ClassifyReviewRunFailure maps OCR output and ErrorMessage to a failure category.
 // Match order is fixed: review_timeout, then provider_unavailable, then unknown.
 func ClassifyReviewRunFailure(in Input) Classification {
 	ev := gatherEvidence(in)
-	if isReviewTimeout(in.Result) {
+	if isReviewTimeout(in.Result) || reviewTimeoutInError(in.ErrorMessage) {
 		return Classification{Category: CategoryReviewTimeout, Evidence: ev}
 	}
-	if isProviderUnavailable(in.Result) {
+	if isProviderUnavailable(in.Result) || providerUnavailableInError(in.ErrorMessage, in.Result) {
 		return Classification{Category: CategoryProviderUnavailable, Evidence: ev}
 	}
 	return Classification{Category: CategoryUnknown, Evidence: ev}
@@ -62,15 +65,43 @@ func gatherEvidence(in Input) Evidence {
 		Elapsed:      strings.TrimSpace(in.Result.Summary.Elapsed),
 		WarningLines: actionableWarningLines(in.Result.Warnings),
 	}
-	if failed, total, ok := in.Result.CoverageFailureCounts(); ok {
+	if failed, total, ok := in.Result.CoverageFailureCounts(); ok && failed > 0 && failed <= total {
 		ev.FailedItems, ev.TotalItems = failed, total
-	} else if f, t, ok := parseMessageCoverage(in.Result.Message); ok {
+	} else if f, t, ok := parseMessageCoverage(in.Result.Message); ok && f > 0 {
 		ev.FailedItems, ev.TotalItems = f, t
 	}
 	if ev.HTTPStatus == 0 {
 		ev.HTTPStatus = firstProviderHTTPStatus(in.Result.RetryReport)
 	}
 	return ev
+}
+
+func reviewTimeoutInError(errMsg string) bool {
+	msg := strings.ToLower(strings.TrimSpace(errMsg))
+	if msg == "" {
+		return false
+	}
+	return strings.Contains(msg, "deadline exceeded") ||
+		strings.Contains(msg, "caller deadline exceeded") ||
+		strings.Contains(msg, "llm request timeout")
+}
+
+func providerUnavailableInError(errMsg string, r ocr.Result) bool {
+	msg := strings.TrimSpace(errMsg)
+	if msg == "" {
+		return false
+	}
+	if isProviderUnavailable(r) {
+		return false
+	}
+	if ocrCompletedWithoutPartial(r) {
+		return false
+	}
+	return warningHTTP503RE.MatchString(msg)
+}
+
+func ocrCompletedWithoutPartial(r ocr.Result) bool {
+	return strings.TrimSpace(r.Status) == "success" && !r.IsPartialTerminal() && len(r.Warnings.Actionable()) == 0
 }
 
 func actionableWarningLines(w ocr.Warnings) []string {
@@ -87,10 +118,9 @@ func actionableWarningLines(w ocr.Warnings) []string {
 
 func isReviewTimeout(r ocr.Result) bool {
 	for _, w := range r.Warnings.Actionable() {
-		if !isTimeoutWarning(w) {
-			continue
+		if isTimeoutWarning(w) {
+			return true
 		}
-		return true
 	}
 	return false
 }
@@ -112,16 +142,13 @@ func isProviderUnavailable(r ocr.Result) bool {
 	if has503InWarnings(r.Warnings) {
 		return true
 	}
-	if hasProviderHTTP503(r.RetryReport) {
+	if !ocrCompletedWithoutPartial(r) && hasProviderHTTP503(r.RetryReport) {
 		return true
 	}
 	if !r.IsPartialTerminal() {
 		return false
 	}
-	if providerMajorityInManifest(r.Manifest) {
-		return true
-	}
-	return len(r.Manifest.Coverage.Failed) > 0 && providerAnyInManifest(r.Manifest)
+	return providerMajorityInManifest(r.Manifest)
 }
 
 func has503InWarnings(w ocr.Warnings) bool {
@@ -130,8 +157,7 @@ func has503InWarnings(w ocr.Warnings) bool {
 		if typ != "" && typ != "subtask_error" {
 			continue
 		}
-		msg := strings.ToLower(warn.Message)
-		if strings.Contains(msg, "503") || strings.Contains(msg, "service unavailable") {
+		if warningHTTP503RE.MatchString(warn.Message) {
 			return true
 		}
 	}
@@ -142,8 +168,26 @@ func hasProviderHTTP503(rep ocr.RetryReport) bool {
 	return firstProviderHTTPStatus(rep) == 503
 }
 
+func isRetrySucceeded(outcome string) bool {
+	switch strings.ToLower(strings.TrimSpace(outcome)) {
+	case "succeeded", "success", "ok":
+		return true
+	default:
+		return false
+	}
+}
+
 func firstProviderHTTPStatus(rep ocr.RetryReport) int {
 	for _, req := range rep.Requests {
+		if isRetrySucceeded(req.Outcome) {
+			continue
+		}
+		if n := len(req.Attempts); n > 0 {
+			last := req.Attempts[n-1]
+			if isRetrySucceeded(last.Outcome) || (last.StatusCode >= 200 && last.StatusCode < 300) {
+				continue
+			}
+		}
 		for _, att := range req.Attempts {
 			if att.StatusCode != 503 {
 				continue
@@ -170,15 +214,6 @@ func providerMajorityInManifest(m ocr.Manifest) bool {
 	return n*2 >= len(failed)
 }
 
-func providerAnyInManifest(m ocr.Manifest) bool {
-	for _, item := range m.Coverage.Failed {
-		if strings.EqualFold(strings.TrimSpace(item.Classification), "provider") {
-			return true
-		}
-	}
-	return false
-}
-
 func parseMessageCoverage(message string) (failed, total int, ok bool) {
 	m := selectedItemsMessageRE.FindStringSubmatch(message)
 	if len(m) != 3 {
@@ -192,7 +227,7 @@ func parseMessageCoverage(message string) (failed, total int, ok bool) {
 	if err != nil {
 		return 0, 0, false
 	}
-	if t <= 0 || f < 0 || f > t {
+	if t <= 0 || f <= 0 || f > t {
 		return 0, 0, false
 	}
 	return f, t, true

@@ -69,11 +69,17 @@ func (r Result) CoverageFailureCounts() (failed, total int, ok bool) {
 	}
 	total = c.Selected
 	failed = c.Selected - c.Completed
-	if failed < 0 {
+	if failed < 0 && len(c.Failed) > 0 {
 		failed = len(c.Failed)
 	}
 	if failed <= 0 && len(c.Failed) > 0 {
 		failed = len(c.Failed)
+	}
+	if failed <= 0 {
+		return 0, 0, false
+	}
+	if failed > total {
+		failed = total
 	}
 	return failed, total, true
 }

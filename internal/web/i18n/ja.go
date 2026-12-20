@@ -315,7 +315,7 @@ var ja = map[string]string{
 	"run_failure.review_timeout.dashboard_summary":       "Open Code Reviewの処理が時間切れになりました。",
 	"run_failure.provider_unavailable.title":             "LLMプロバイダが一時的に利用できません（HTTP %d）",
 	"run_failure.provider_unavailable.body":              "LLMプロバイダが一時的に利用できず、%dファイル中%d件をレビューできませんでした。",
-	"run_failure.provider_unavailable.body_with_provider": "LLMプロバイダ（%s）が一時的に利用できず、%dファイル中%d件をレビューできませんでした。完了分の指摘のみ反映されています。",
+	"run_failure.provider_unavailable.body_with_provider": "LLMプロバイダ（%s）が一時的に利用できず、%dファイル中%d件をレビューできませんでした。",
 	"run_failure.provider_unavailable.body_no_counts":    "LLMプロバイダが一時的に利用できず、一部のファイルをレビューできませんでした。",
 	"run_failure.provider_unavailable.partial_note":      "完了分の指摘のみ反映されています。",
 	"run_failure.provider_unavailable.action":            "コードの不具合ではありません。しばらくして再実行するか、プロバイダ負荷や別モデル・同時実行数を見直してください。",

@@ -137,7 +137,7 @@ func (r Result) HasReviewWarnings() bool {
 	if len(r.Warnings.Actionable()) > 0 {
 		return true
 	}
-	return r.Status == "completed_with_errors" || r.Status == "partial"
+	return r.Status == "completed_with_errors" || r.IsPartialTerminal()
 }
 
 // Failed reports a total OCR failure (all selected items failed), not a partial review.

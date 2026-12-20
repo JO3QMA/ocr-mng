@@ -129,26 +129,30 @@ func providerTitle(loc i18n.Localizer, ev runfailure.Evidence) string {
 
 func providerBody(loc i18n.Localizer, ev runfailure.Evidence, runStatus string) string {
 	failed, total := ev.FailedItems, ev.TotalItems
-	if total <= 0 {
+	if total <= 0 || failed <= 0 {
 		return loc.T("run_failure.provider_unavailable.body_no_counts")
 	}
 	a, b := coverageFormatOrder(loc, total, failed)
+	var body string
 	if ev.Provider != "" {
-		body := fmt.Sprintf(loc.T("run_failure.provider_unavailable.body_with_provider"), ev.Provider, a, b)
-		if runStatus == "success" && loc.Lang() == "ja" {
-			// body_with_provider already includes the partial note in ja.
-			return body
-		}
-		if runStatus == "success" {
-			body += " " + loc.T("run_failure.provider_unavailable.partial_note")
-		}
-		return body
+		body = fmt.Sprintf(loc.T("run_failure.provider_unavailable.body_with_provider"), ev.Provider, a, b)
+	} else {
+		body = fmt.Sprintf(loc.T("run_failure.provider_unavailable.body"), a, b)
 	}
-	body := fmt.Sprintf(loc.T("run_failure.provider_unavailable.body"), a, b)
-	if runStatus == "success" {
+	if providerPartialCompletionNote(runStatus, failed, total) {
 		body += " " + loc.T("run_failure.provider_unavailable.partial_note")
 	}
 	return body
+}
+
+func providerPartialCompletionNote(runStatus string, failed, total int) bool {
+	if failed <= 0 || total <= 0 || failed >= total {
+		return false
+	}
+	if runStatus == "success" {
+		return true
+	}
+	return failed < total
 }
 
 func coverageFormatOrder(loc i18n.Localizer, total, failed int) (a, b int) {
