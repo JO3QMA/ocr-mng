@@ -1,6 +1,9 @@
 package ocr
 
-import "strings"
+import (
+	"encoding/json"
+	"strings"
+)
 
 // WarningTypeReviewRoundFailed is OCR's warning when a review round could not finish.
 const WarningTypeReviewRoundFailed = "review_round_failed"
@@ -19,10 +22,46 @@ type ManifestFailedItem struct {
 }
 
 // ManifestCoverage counts selected, completed, and failed review targets.
+// OCR v1.14+ may emit selected/completed as item arrays (ocr.run-manifest/v1); counts are derived via len.
 type ManifestCoverage struct {
 	Selected  int                  `json:"selected"`
 	Completed int                  `json:"completed"`
 	Failed    []ManifestFailedItem `json:"failed"`
+}
+
+func (c *ManifestCoverage) UnmarshalJSON(data []byte) error {
+	var aux struct {
+		Selected  json.RawMessage      `json:"selected"`
+		Completed json.RawMessage      `json:"completed"`
+		Failed    []ManifestFailedItem `json:"failed"`
+	}
+	if err := json.Unmarshal(data, &aux); err != nil {
+		return err
+	}
+	var err error
+	if c.Selected, err = unmarshalCoverageCount(aux.Selected); err != nil {
+		return err
+	}
+	if c.Completed, err = unmarshalCoverageCount(aux.Completed); err != nil {
+		return err
+	}
+	c.Failed = aux.Failed
+	return nil
+}
+
+func unmarshalCoverageCount(raw json.RawMessage) (int, error) {
+	if len(raw) == 0 || string(raw) == "null" {
+		return 0, nil
+	}
+	var n int
+	if err := json.Unmarshal(raw, &n); err == nil {
+		return n, nil
+	}
+	var items []json.RawMessage
+	if err := json.Unmarshal(raw, &items); err != nil {
+		return 0, err
+	}
+	return len(items), nil
 }
 
 // Manifest describes terminal OCR coverage (v1.14+ JSON).
