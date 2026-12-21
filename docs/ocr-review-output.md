@@ -14,7 +14,7 @@ Open Code Review CLI が `--format json` で返すレビュー結果の形式。
 | `comments` | array | 指摘コメントの配列（下記） |
 | `warnings` | array | 警告メッセージ（任意） |
 | `llm` | object | 使用したプロバイダ／モデル（任意。`provider`, `model`） |
-| `manifest` | object | カバレッジ（v1.14+。`terminal_state`, `coverage.selected` / `completed` / `failed[]`） |
+| `manifest` | object | カバレッジ（v1.14+。`terminal_state`, `coverage`。`selected` / `completed` は件数（int）またはアイテム配列（`ocr.run-manifest/v1`）、`failed[]`） |
 | `retry_report` | object | プロバイダリトライ要約（`failed_requests`, `requests[].attempts[]` に `status_code`, `error_class` 等） |
 | `message` | string | コメント 0 件時のメッセージ（任意）。OCR は指摘 0 件時にクリーン LGTM 定型文 `No comments generated. Looks good to me.` を入れる（劣化ではない）。劣化例: `Some files could not be reviewed due to errors.` / `No supported files changed.` |
 
