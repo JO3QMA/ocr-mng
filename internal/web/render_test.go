@@ -154,7 +154,8 @@ func TestRenderSettingsLLMRotationWidget(t *testing.T) {
 	l := i18n.New("ja")
 	widget := buildLLMRotationWidget(l, "default_llm_pairs", true, []llmPairOption{
 		{Value: "1:2", Label: "A / m1"},
-	}, []store.LLMPair{{ProviderID: 1, ModelID: 2}})
+		{Value: "3:4", Label: "B / m2"},
+	}, []store.LLMPair{{ProviderID: 1, ModelID: 2}, {ProviderID: 3, ModelID: 4}})
 	rec := httptest.NewRecorder()
 	render(rec, "settings", struct {
 		page
@@ -180,6 +181,10 @@ func TestRenderSettingsLLMRotationWidget(t *testing.T) {
 		if !strings.Contains(body, want) {
 			t.Fatalf("missing %q in body", want)
 		}
+	}
+	secondRow := strings.Split(body, `id="llm-rotation-default_llm_pairs-1"`)[1]
+	if strings.Count(secondRow[:strings.Index(secondRow, "</select>")], `value="1:2"`) != 0 {
+		t.Fatal("second rotation row must not list pair already chosen in row 0")
 	}
 }
 

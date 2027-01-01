@@ -18,11 +18,35 @@ func TestBuildLLMRotationWidget(t *testing.T) {
 		{Value: "3:4", Label: "B / m2"},
 	}
 	w := buildLLMRotationWidget(l, "llm_pairs", false, opts, []store.LLMPair{{ProviderID: 1, ModelID: 2}})
-	if w.FieldName != "llm_pairs" || w.RequireMin || len(w.Values) != 1 || w.Values[0] != "1:2" {
+	if w.FieldName != "llm_pairs" || w.RequireMin || len(w.Rows) != 1 || w.Rows[0].Value != "1:2" {
 		t.Fatalf("widget: %#v", w)
 	}
 	if len(w.Options) != 2 || w.OptionCount != 2 || w.Labels.Add == "" {
 		t.Fatalf("options/labels: %#v", w)
+	}
+}
+
+func TestLLMPairOptionsForRow_hidesOtherRows(t *testing.T) {
+	opts := []llmPairOption{
+		{Value: "1:2", Label: "A / m1"},
+		{Value: "3:4", Label: "B / m2"},
+		{Value: "5:6", Label: "C / m3"},
+	}
+	values := []string{"1:2", "3:4"}
+	row0 := llmPairOptionsForRow(opts, values, 0, "1:2")
+	row1 := llmPairOptionsForRow(opts, values, 1, "3:4")
+	if len(row0) != 2 {
+		t.Fatalf("row0 opts: %#v", row0)
+	}
+	for _, o := range row0 {
+		if o.Value == "3:4" {
+			t.Fatal("row0 must not list pair chosen in row1")
+		}
+	}
+	for _, o := range row1 {
+		if o.Value == "1:2" {
+			t.Fatal("row1 must not list pair chosen in row0")
+		}
 	}
 }
 
