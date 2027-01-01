@@ -225,7 +225,7 @@ function updateAdd(){if(!addBtn||!noAdd||!maxOpts)return;var used=selected().len
 function updateSave(){if(!requireMin||!saveBtn)return;var c=selected().length;saveBtn.disabled=c===0;if(minHint)minHint.classList.toggle("hidden",c>0);}
 function sync(){refreshOptions();updateAdd();updateSave();}
 function removeRow(item){if(item)item.remove();sync();}
-function wire(sel){sel.addEventListener("change",function(){if(sel.value==="0:0"){removeRow(sel.closest(".llm-rotation-row-item"));}});}
+function wire(sel){sel.addEventListener("change",function(){if(sel.value==="0:0"){removeRow(sel.closest(".llm-rotation-row-item"));}else{sync();}});}
 function wireRemove(btn){btn.addEventListener("click",function(){var item=btn.closest(".llm-rotation-row-item");var sel=item?item.querySelector("select"):null;if(sel)sel.value="0:0";removeRow(item);});}
 function rowLabel(idx){var lbl=document.createElement("label");lbl.className="dads-u-visually-hidden";lbl.htmlFor="llm-rotation-"+root.dataset.field+"-"+idx;lbl.textContent=(root.dataset.rowPrefix||"Row")+" "+(idx+1);return lbl;}
 function makeRemove(){var b=document.createElement("button");b.type="button";b.className="dads-button llm-rotation-remove-btn";b.dataset.type="text";b.dataset.size="sm";b.textContent=root.dataset.removeLabel||"";wireRemove(b);return b;}
