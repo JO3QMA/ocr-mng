@@ -13,6 +13,7 @@ type Category string
 
 const (
 	CategoryReviewTimeout       Category = "review_timeout"
+	CategoryBudgetGuardrail     Category = "budget_guardrail"
 	CategoryProviderUnavailable Category = "provider_unavailable"
 	CategoryReviewIncomplete    Category = "review_incomplete"
 	CategoryUnknown             Category = "unknown"
@@ -47,11 +48,14 @@ var (
 )
 
 // ClassifyReviewRunFailure maps OCR output and ErrorMessage to a failure category.
-// Match order is fixed: review_timeout, provider_unavailable, review_incomplete, then unknown.
+// Match order is fixed: review_timeout, budget_guardrail, provider_unavailable, review_incomplete, then unknown.
 func ClassifyReviewRunFailure(in Input) Classification {
 	ev := gatherEvidence(in)
 	if isReviewTimeout(in.Result) || reviewTimeoutInError(in.ErrorMessage) {
 		return Classification{Category: CategoryReviewTimeout, Evidence: ev}
+	}
+	if isBudgetGuardrail(in.Result, in.ErrorMessage) {
+		return Classification{Category: CategoryBudgetGuardrail, Evidence: ev}
 	}
 	if isProviderUnavailable(in.Result) || providerUnavailableInError(in.ErrorMessage, in.Result) {
 		return Classification{Category: CategoryProviderUnavailable, Evidence: ev}
@@ -84,7 +88,36 @@ func gatherEvidence(in Input) Evidence {
 	if ev.HTTPStatus == 0 {
 		ev.HTTPStatus = firstProviderHTTPStatus(in.Result.RetryReport)
 	}
+	if ev.HTTPStatus == 0 {
+		ev.HTTPStatus = ocr.FirstFailedHTTPStatus(in.Result.RetryReport)
+	}
 	return ev
+}
+
+func isBudgetGuardrail(r ocr.Result, errMsg string) bool {
+	if isProviderUnavailable(r) || ocrCompletedWithoutPartial(r) {
+		return false
+	}
+	if ocr.HasBudgetGuardrailSignal(r, "") {
+		return true
+	}
+	msg := strings.ToLower(strings.TrimSpace(errMsg))
+	if !isOCRErrorMessage(msg) {
+		return false
+	}
+	return ocr.HasBudgetGuardrailSignal(ocr.Result{}, errMsg)
+}
+
+func actionableWarningLines(w ocr.Warnings) []string {
+	actionable := w.Actionable()
+	out := make([]string, 0, len(actionable))
+	for _, warn := range actionable {
+		line := warn.Display()
+		if line != "" {
+			out = append(out, line)
+		}
+	}
+	return out
 }
 
 func reviewTimeoutInError(errMsg string) bool {
@@ -122,18 +155,6 @@ func isOCRErrorMessage(lowerMsg string) bool {
 
 func ocrCompletedWithoutPartial(r ocr.Result) bool {
 	return strings.TrimSpace(r.Status) == "success" && !r.IsPartialTerminal() && len(r.Warnings.Actionable()) == 0
-}
-
-func actionableWarningLines(w ocr.Warnings) []string {
-	actionable := w.Actionable()
-	out := make([]string, 0, len(actionable))
-	for _, warn := range actionable {
-		line := warn.Display()
-		if line != "" {
-			out = append(out, line)
-		}
-	}
-	return out
 }
 
 func isReviewTimeout(r ocr.Result) bool {
