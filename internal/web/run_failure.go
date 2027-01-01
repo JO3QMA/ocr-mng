@@ -96,10 +96,14 @@ func buildFailureBannerView(loc i18n.Localizer, ctx runFailureContext) failureBa
 	if !shouldShowFailureBanner(ctx, cls, bannerType) {
 		return failureBannerView{}
 	}
+	errMsg := ctx.ErrorMessage
+	if ctx.Parsed {
+		errMsg = ocr.AugmentReviewErrorMessage(errMsg, ctx.Result)
+	}
 	v := failureBannerView{
 		Show:             true,
 		BannerType:       bannerType,
-		TechnicalDetails: buildTechnicalDetails(loc, ctx.ErrorMessage, cls),
+		TechnicalDetails: buildTechnicalDetails(loc, errMsg, cls),
 		TechnicalOpen:    cls.Category == runfailure.CategoryUnknown,
 		RetryFormVisible: true,
 	}
@@ -108,6 +112,10 @@ func buildFailureBannerView(loc i18n.Localizer, ctx runFailureContext) failureBa
 		v.Title = loc.T("run_failure.review_timeout.title")
 		v.Body = loc.T("run_failure.review_timeout.body")
 		v.Action = loc.T("run_failure.review_timeout.action")
+	case runfailure.CategoryBudgetGuardrail:
+		v.Title = budgetTitle(loc, cls.Evidence)
+		v.Body = budgetBody(loc, cls.Evidence)
+		v.Action = loc.T("run_failure.budget_guardrail.action")
 	case runfailure.CategoryProviderUnavailable:
 		v.Title = providerTitle(loc, cls.Evidence)
 		v.Body = providerBody(loc, cls.Evidence, ctx.RunStatus)
@@ -179,7 +187,8 @@ func buildTechnicalDetails(loc i18n.Localizer, errorMessage string, cls runfailu
 	if cls.Evidence.HTTPStatus > 0 {
 		appendSection("", fmt.Sprintf(loc.T("run_failure.technical.http_status"), cls.Evidence.HTTPStatus))
 	}
-	if cls.Category == runfailure.CategoryProviderUnavailable && cls.Evidence.Provider != "" {
+	if cls.Evidence.Provider != "" &&
+		(cls.Category == runfailure.CategoryProviderUnavailable || cls.Category == runfailure.CategoryBudgetGuardrail) {
 		line := cls.Evidence.Provider
 		if cls.Evidence.Model != "" {
 			line += " / " + cls.Evidence.Model
@@ -187,6 +196,22 @@ func buildTechnicalDetails(loc i18n.Localizer, errorMessage string, cls runfailu
 		appendSection("", fmt.Sprintf(loc.T("run_failure.technical.provider"), line))
 	}
 	return b.String()
+}
+
+func budgetTitle(loc i18n.Localizer, ev runfailure.Evidence) string {
+	if ev.HTTPStatus == 402 {
+		return fmt.Sprintf(loc.T("run_failure.budget_guardrail.title"), ev.HTTPStatus)
+	}
+	return loc.T("run_failure.budget_guardrail.title_no_status")
+}
+
+func budgetBody(loc i18n.Localizer, ev runfailure.Evidence) string {
+	failed, total := ev.FailedItems, ev.TotalItems
+	if total > 0 && failed > 0 {
+		a, b := coverageFormatOrder(loc, total, failed)
+		return fmt.Sprintf(loc.T("run_failure.budget_guardrail.body_with_counts"), a, b)
+	}
+	return loc.T("run_failure.budget_guardrail.body")
 }
 
 func coverageFormatOrder(loc i18n.Localizer, total, failed int) (a, b int) {
@@ -200,6 +225,8 @@ func dashboardChipLabel(loc i18n.Localizer, cat runfailure.Category, ev runfailu
 	switch cat {
 	case runfailure.CategoryReviewTimeout:
 		return loc.T("run_failure.review_timeout.chip"), true
+	case runfailure.CategoryBudgetGuardrail:
+		return loc.T("run_failure.budget_guardrail.chip"), true
 	case runfailure.CategoryProviderUnavailable:
 		if ev.HTTPStatus > 0 {
 			return loc.T("run_failure.provider_unavailable.chip"), true
@@ -214,6 +241,8 @@ func dashboardFailureSummary(loc i18n.Localizer, ctx runFailureContext, cls runf
 	switch cls.Category {
 	case runfailure.CategoryReviewTimeout:
 		return loc.T("run_failure.review_timeout.dashboard_summary")
+	case runfailure.CategoryBudgetGuardrail:
+		return loc.T("run_failure.budget_guardrail.dashboard_summary")
 	case runfailure.CategoryProviderUnavailable:
 		ev := cls.Evidence
 		if ev.TotalItems > 0 && ev.FailedItems > 0 {

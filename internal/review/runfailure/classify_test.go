@@ -238,6 +238,45 @@ func TestClassify_partial_manifestRequiresMajority(t *testing.T) {
 	}
 }
 
+func TestClassify_budgetGuardrail_beforeGenericUnknown(t *testing.T) {
+	t.Parallel()
+	result := ocr.Result{
+		Status: "failed",
+		RetryReport: ocr.RetryReport{
+			Requests: []ocr.RetryRequest{{
+				FilePath: "internal/web/static/app.css",
+				Attempts: []ocr.RetryAttempt{{
+					StatusCode: 402,
+					ErrorClass: "billing",
+				}},
+			}},
+		},
+		Manifest: ocr.Manifest{
+			Coverage: ocr.ManifestCoverage{
+				Selected:  1,
+				Completed: 0,
+				Failed: []ocr.ManifestFailedItem{{
+					Path:   "internal/web/static/app.css",
+					Reason: "budget_guardrail_exceeded",
+				}},
+			},
+		},
+	}
+	cls := runfailure.ClassifyReviewRunFailure(runfailure.Input{
+		Result:       result,
+		ErrorMessage: "ocr review: review failed: all 1 file review(s) failed — check your LLM configuration and API key",
+	})
+	if cls.Category != runfailure.CategoryBudgetGuardrail {
+		t.Fatalf("category %q, want budget_guardrail", cls.Category)
+	}
+	if cls.Evidence.HTTPStatus != 402 {
+		t.Fatalf("http status %d", cls.Evidence.HTTPStatus)
+	}
+	if len(cls.Evidence.WarningLines) == 0 {
+		t.Fatalf("expected failure detail lines %+v", cls.Evidence)
+	}
+}
+
 func TestClassify_gatherEvidence_skipsZeroFailedCounts(t *testing.T) {
 	result := ocr.Result{
 		Status:  "partial",

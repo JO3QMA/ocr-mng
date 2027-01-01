@@ -13,6 +13,7 @@ type Category string
 
 const (
 	CategoryReviewTimeout       Category = "review_timeout"
+	CategoryBudgetGuardrail     Category = "budget_guardrail"
 	CategoryProviderUnavailable Category = "provider_unavailable"
 	CategoryUnknown             Category = "unknown"
 )
@@ -46,11 +47,14 @@ var (
 )
 
 // ClassifyReviewRunFailure maps OCR output and ErrorMessage to a failure category.
-// Match order is fixed: review_timeout, then provider_unavailable, then unknown.
+// Match order is fixed: review_timeout, budget_guardrail, provider_unavailable, then unknown.
 func ClassifyReviewRunFailure(in Input) Classification {
 	ev := gatherEvidence(in)
 	if isReviewTimeout(in.Result) || reviewTimeoutInError(in.ErrorMessage) {
 		return Classification{Category: CategoryReviewTimeout, Evidence: ev}
+	}
+	if isBudgetGuardrail(in.Result, in.ErrorMessage) {
+		return Classification{Category: CategoryBudgetGuardrail, Evidence: ev}
 	}
 	if isProviderUnavailable(in.Result) || providerUnavailableInError(in.ErrorMessage, in.Result) {
 		return Classification{Category: CategoryProviderUnavailable, Evidence: ev}
@@ -63,7 +67,7 @@ func gatherEvidence(in Input) Evidence {
 		Provider:     in.Result.ProviderLabel(),
 		Model:        strings.TrimSpace(in.Result.LLM.Model),
 		Elapsed:      strings.TrimSpace(in.Result.Summary.Elapsed),
-		WarningLines: actionableWarningLines(in.Result.Warnings),
+		WarningLines: failureDetailLines(in),
 	}
 	if failed, total, ok := in.Result.CoverageFailureCounts(); ok && failed > 0 && failed <= total {
 		ev.FailedItems, ev.TotalItems = failed, total
@@ -73,7 +77,21 @@ func gatherEvidence(in Input) Evidence {
 	if ev.HTTPStatus == 0 {
 		ev.HTTPStatus = firstProviderHTTPStatus(in.Result.RetryReport)
 	}
+	if ev.HTTPStatus == 0 {
+		ev.HTTPStatus = ocr.FirstFailedHTTPStatus(in.Result.RetryReport)
+	}
 	return ev
+}
+
+func failureDetailLines(in Input) []string {
+	return ocr.FailureDetailLines(in.Result, in.ErrorMessage)
+}
+
+func isBudgetGuardrail(r ocr.Result, errMsg string) bool {
+	if isProviderUnavailable(r) {
+		return false
+	}
+	return ocr.HasBudgetGuardrailSignal(r, errMsg)
 }
 
 func reviewTimeoutInError(errMsg string) bool {
@@ -111,18 +129,6 @@ func isOCRErrorMessage(lowerMsg string) bool {
 
 func ocrCompletedWithoutPartial(r ocr.Result) bool {
 	return strings.TrimSpace(r.Status) == "success" && !r.IsPartialTerminal() && len(r.Warnings.Actionable()) == 0
-}
-
-func actionableWarningLines(w ocr.Warnings) []string {
-	actionable := w.Actionable()
-	out := make([]string, 0, len(actionable))
-	for _, warn := range actionable {
-		line := warn.Display()
-		if line != "" {
-			out = append(out, line)
-		}
-	}
-	return out
 }
 
 func isReviewTimeout(r ocr.Result) bool {

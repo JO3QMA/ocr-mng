@@ -492,17 +492,21 @@ func (e *Engine) executeReview(ctx context.Context, repo store.RepoView, client 
 	}
 
 	if result.HasReviewWarnings() {
-		if n := len(result.Warnings.Actionable()); n > 0 {
-			return fmt.Errorf("ocr review completed with %d warning(s)", n)
+		if err := ocrFailureError(result, nil); err != nil {
+			return err
 		}
 		return fmt.Errorf("ocr review completed with status %q", result.Status)
 	}
 
 	if ocrErr != nil {
-		return fmt.Errorf("ocr review: %w", ocrErr)
+		if err := ocrFailureError(result, ocrErr); err != nil {
+			return err
+		}
 	}
 	if result.Failed() {
-		return fmt.Errorf("ocr review completed with status %q", result.Status)
+		if err := ocrFailureError(result, nil); err != nil {
+			return err
+		}
 	}
 
 	if repo.RemoveLabelAfterReview && (len(result.Comments) > 0 || IsCleanZeroFinding(result)) {
