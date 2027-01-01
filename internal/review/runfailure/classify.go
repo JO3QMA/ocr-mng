@@ -14,6 +14,7 @@ type Category string
 const (
 	CategoryReviewTimeout       Category = "review_timeout"
 	CategoryProviderUnavailable Category = "provider_unavailable"
+	CategoryReviewIncomplete    Category = "review_incomplete"
 	CategoryUnknown             Category = "unknown"
 )
 
@@ -46,7 +47,7 @@ var (
 )
 
 // ClassifyReviewRunFailure maps OCR output and ErrorMessage to a failure category.
-// Match order is fixed: review_timeout, then provider_unavailable, then unknown.
+// Match order is fixed: review_timeout, provider_unavailable, review_incomplete, then unknown.
 func ClassifyReviewRunFailure(in Input) Classification {
 	ev := gatherEvidence(in)
 	if isReviewTimeout(in.Result) || reviewTimeoutInError(in.ErrorMessage) {
@@ -55,7 +56,17 @@ func ClassifyReviewRunFailure(in Input) Classification {
 	if isProviderUnavailable(in.Result) || providerUnavailableInError(in.ErrorMessage, in.Result) {
 		return Classification{Category: CategoryProviderUnavailable, Evidence: ev}
 	}
+	if isReviewIncomplete(in.Result) {
+		return Classification{Category: CategoryReviewIncomplete, Evidence: ev}
+	}
 	return Classification{Category: CategoryUnknown, Evidence: ev}
+}
+
+func isReviewIncomplete(r ocr.Result) bool {
+	if !r.IsPartialTerminal() {
+		return false
+	}
+	return ocr.ToolLoopMajorityInManifest(r.Manifest)
 }
 
 func gatherEvidence(in Input) Evidence {

@@ -1,0 +1,35 @@
+package ocr
+
+import "strings"
+
+// FailedReasonKind classifies manifest coverage.failed[].reason from OCR.
+type FailedReasonKind string
+
+const (
+	FailedReasonUnknown  FailedReasonKind = "unknown"
+	FailedReasonToolLoop FailedReasonKind = "tool_loop"
+)
+
+// ClassifyFailedItemReason maps a raw OCR failure reason to a known kind.
+func ClassifyFailedItemReason(reason string) FailedReasonKind {
+	r := strings.ToLower(strings.TrimSpace(reason))
+	if strings.Contains(r, "stopped after repeated rounds without a usable tool result") {
+		return FailedReasonToolLoop
+	}
+	return FailedReasonUnknown
+}
+
+// ToolLoopMajorityInManifest reports whether most manifest failed items hit the tool-loop stop.
+func ToolLoopMajorityInManifest(m Manifest) bool {
+	failed := m.Coverage.Failed
+	if len(failed) == 0 {
+		return false
+	}
+	n := 0
+	for _, item := range failed {
+		if ClassifyFailedItemReason(item.Reason) == FailedReasonToolLoop {
+			n++
+		}
+	}
+	return n*2 >= len(failed)
+}

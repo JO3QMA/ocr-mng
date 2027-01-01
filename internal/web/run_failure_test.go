@@ -68,6 +68,45 @@ func TestBuildFailureBanner_providerPartial_successWarning(t *testing.T) {
 	}
 }
 
+func TestBuildFailureBanner_reviewIncomplete(t *testing.T) {
+	const reason = "stopped after repeated rounds without a usable tool result"
+	loc := testPage().L
+	ctx := runFailureContext{
+		RunStatus: "failed",
+		Result: ocr.Result{
+			Status: "partial",
+			Manifest: ocr.Manifest{
+				TerminalState: "partial",
+				Coverage: ocr.ManifestCoverage{
+					Selected:  21,
+					Completed: 17,
+					Failed: []ocr.ManifestFailedItem{
+						{Path: "internal/usecase/a.go", Reason: reason},
+					},
+				},
+			},
+		},
+		Parsed:       true,
+		ErrorMessage: `ocr review completed with status "partial"`,
+	}
+	b := buildFailureBannerView(loc, ctx)
+	if !b.Show || b.Title != "一部のファイルをレビューできませんでした" {
+		t.Fatalf("banner %+v", b)
+	}
+	if !strings.Contains(b.Body, "ツール操作") {
+		t.Fatalf("body %q", b.Body)
+	}
+	if !strings.Contains(b.TechnicalDetails, "internal/usecase/a.go") {
+		t.Fatalf("technical %q", b.TechnicalDetails)
+	}
+	if !strings.Contains(b.TechnicalDetails, "ツールを繰り返し誤用") {
+		t.Fatalf("technical %q", b.TechnicalDetails)
+	}
+	if b.TechnicalOpen {
+		t.Fatal("known category should start collapsed")
+	}
+}
+
 func TestBuildFailureBanner_unknownOpenDetails(t *testing.T) {
 	loc := testPage().L
 	ctx := runFailureContext{
@@ -147,7 +186,7 @@ func TestBuildTechnicalDetails_includesWarnings(t *testing.T) {
 	cls := runfailure.ClassifyReviewRunFailure(runfailure.Input{
 		Result: ocr.Result{Warnings: ocr.Warnings{{Message: "boom"}}},
 	})
-	details := buildTechnicalDetails(loc, "err msg", cls)
+	details := buildTechnicalDetails(loc, "err msg", cls, ocr.Result{})
 	if !strings.Contains(details, "err msg") || !strings.Contains(details, "boom") {
 		t.Fatalf("details %q", details)
 	}

@@ -99,7 +99,7 @@ func buildFailureBannerView(loc i18n.Localizer, ctx runFailureContext) failureBa
 	v := failureBannerView{
 		Show:             true,
 		BannerType:       bannerType,
-		TechnicalDetails: buildTechnicalDetails(loc, ctx.ErrorMessage, cls),
+		TechnicalDetails: buildTechnicalDetails(loc, ctx.ErrorMessage, cls, ctx.Result),
 		TechnicalOpen:    cls.Category == runfailure.CategoryUnknown,
 		RetryFormVisible: true,
 	}
@@ -112,6 +112,10 @@ func buildFailureBannerView(loc i18n.Localizer, ctx runFailureContext) failureBa
 		v.Title = providerTitle(loc, cls.Evidence)
 		v.Body = providerBody(loc, cls.Evidence, ctx.RunStatus)
 		v.Action = loc.T("run_failure.provider_unavailable.action")
+	case runfailure.CategoryReviewIncomplete:
+		v.Title = loc.T("run_failure.review_incomplete.title")
+		v.Body = reviewIncompleteBody(loc, cls.Evidence)
+		v.Action = loc.T("run_failure.review_incomplete.action")
 	default:
 		v.Title = loc.T("run_detail.failed_banner")
 		// ErrorMessage is shown only inside the open technical-details block.
@@ -148,7 +152,58 @@ func providerPartialCompletionNote(failed, total int) bool {
 	return failed > 0 && total > 0 && failed < total
 }
 
-func buildTechnicalDetails(loc i18n.Localizer, errorMessage string, cls runfailure.Classification) string {
+func reviewIncompleteBody(loc i18n.Localizer, ev runfailure.Evidence) string {
+	failed, total := ev.FailedItems, ev.TotalItems
+	if total <= 0 || failed <= 0 {
+		return loc.T("run_failure.review_incomplete.body_no_counts")
+	}
+	a, b := coverageFormatOrder(loc, total, failed)
+	body := fmt.Sprintf(loc.T("run_failure.review_incomplete.body"), a, b)
+	if providerPartialCompletionNote(failed, total) {
+		body += " " + loc.T("run_failure.review_incomplete.partial_note")
+	}
+	return body
+}
+
+func humanizeFailedItemReason(loc i18n.Localizer, reason string) string {
+	switch ocr.ClassifyFailedItemReason(reason) {
+	case ocr.FailedReasonToolLoop:
+		return loc.T("run_failure.reason.tool_loop_exhausted")
+	default:
+		return strings.TrimSpace(reason)
+	}
+}
+
+func formatFailedCoverageItems(loc i18n.Localizer, failed []ocr.ManifestFailedItem) string {
+	if len(failed) == 0 {
+		return ""
+	}
+	var b strings.Builder
+	shown := 0
+	for _, item := range failed {
+		path := strings.TrimSpace(item.Path)
+		if path == "" {
+			continue
+		}
+		reason := humanizeFailedItemReason(loc, item.Reason)
+		if reason == "" {
+			reason = loc.T("run_failure.reason.unknown")
+		}
+		if b.Len() > 0 {
+			b.WriteString("\n")
+		}
+		b.WriteString(fmt.Sprintf(loc.T("run_failure.technical.failed_item_line"), path, reason))
+		shown++
+		if shown >= 50 {
+			b.WriteString("\n")
+			b.WriteString(loc.T("run_failure.technical.failed_items_truncated"))
+			break
+		}
+	}
+	return b.String()
+}
+
+func buildTechnicalDetails(loc i18n.Localizer, errorMessage string, cls runfailure.Classification, result ocr.Result) string {
 	var b strings.Builder
 	if msg := strings.TrimSpace(errorMessage); msg != "" {
 		b.WriteString(msg)
@@ -175,6 +230,9 @@ func buildTechnicalDetails(loc i18n.Localizer, errorMessage string, cls runfailu
 	}
 	if cls.Evidence.TotalItems > 0 && cls.Evidence.FailedItems > 0 {
 		appendSection("", fmt.Sprintf(loc.T("run_failure.technical.coverage"), cls.Evidence.FailedItems, cls.Evidence.TotalItems))
+	}
+	if lines := formatFailedCoverageItems(loc, result.Manifest.Coverage.Failed); lines != "" {
+		appendSection(loc.T("run_failure.technical.failed_files_heading"), lines)
 	}
 	if cls.Evidence.HTTPStatus > 0 {
 		appendSection("", fmt.Sprintf(loc.T("run_failure.technical.http_status"), cls.Evidence.HTTPStatus))
@@ -205,6 +263,8 @@ func dashboardChipLabel(loc i18n.Localizer, cat runfailure.Category, ev runfailu
 			return loc.T("run_failure.provider_unavailable.chip"), true
 		}
 		return loc.T("run_failure.provider_unavailable.chip_no_status"), true
+	case runfailure.CategoryReviewIncomplete:
+		return loc.T("run_failure.review_incomplete.chip"), true
 	default:
 		return "", false
 	}
@@ -227,6 +287,13 @@ func dashboardFailureSummary(loc i18n.Localizer, ctx runFailureContext, cls runf
 			return loc.T("run_failure.provider_unavailable.dashboard_summary_short")
 		}
 		return loc.T("run_failure.provider_unavailable.dashboard_summary_short_no_status")
+	case runfailure.CategoryReviewIncomplete:
+		ev := cls.Evidence
+		if ev.TotalItems > 0 && ev.FailedItems > 0 {
+			a, b := coverageFormatOrder(loc, ev.TotalItems, ev.FailedItems)
+			return fmt.Sprintf(loc.T("run_failure.review_incomplete.dashboard_summary"), a, b)
+		}
+		return loc.T("run_failure.review_incomplete.dashboard_summary_short")
 	default:
 		return dashboardErrorSummary(ctx.ErrorMessage)
 	}
