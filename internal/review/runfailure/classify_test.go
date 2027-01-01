@@ -272,8 +272,56 @@ func TestClassify_budgetGuardrail_beforeGenericUnknown(t *testing.T) {
 	if cls.Evidence.HTTPStatus != 402 {
 		t.Fatalf("http status %d", cls.Evidence.HTTPStatus)
 	}
-	if len(cls.Evidence.WarningLines) == 0 {
-		t.Fatalf("expected failure detail lines %+v", cls.Evidence)
+}
+
+func TestClassify_budgetGuardrail_ignoresSummaryBudgetExceeded(t *testing.T) {
+	t.Parallel()
+	exceeded := true
+	result := ocr.Result{
+		Status:  "success",
+		Summary: ocr.Summary{BudgetExceeded: &exceeded},
+	}
+	cls := runfailure.ClassifyReviewRunFailure(runfailure.Input{
+		Result:       result,
+		ErrorMessage: "remove label: forbidden",
+	})
+	if cls.Category == runfailure.CategoryBudgetGuardrail {
+		t.Fatalf("token budget_exceeded must not classify as budget_guardrail: %q", cls.Category)
+	}
+}
+
+func TestClassify_budgetGuardrail_ignoresRecovered402(t *testing.T) {
+	t.Parallel()
+	result := ocr.Result{
+		Status: "success",
+		RetryReport: ocr.RetryReport{
+			Requests: []ocr.RetryRequest{{
+				Outcome: "succeeded",
+				Attempts: []ocr.RetryAttempt{
+					{StatusCode: 402, ErrorClass: "billing"},
+					{StatusCode: 200, Outcome: "success"},
+				},
+			}},
+		},
+	}
+	cls := runfailure.ClassifyReviewRunFailure(runfailure.Input{
+		Result:       result,
+		ErrorMessage: "remove label: HTTP 402 Payment Required",
+	})
+	if cls.Category == runfailure.CategoryBudgetGuardrail {
+		t.Fatal("recovered 402 must not classify as budget_guardrail")
+	}
+}
+
+func TestClassify_budgetGuardrail_ignoresLineNumber402(t *testing.T) {
+	t.Parallel()
+	result := ocr.Result{Status: "failed"}
+	cls := runfailure.ClassifyReviewRunFailure(runfailure.Input{
+		Result:       result,
+		ErrorMessage: "ocr review: error at foo.go:402 in batch",
+	})
+	if cls.Category == runfailure.CategoryBudgetGuardrail {
+		t.Fatal(":402 line number must not match budget guardrail")
 	}
 }
 

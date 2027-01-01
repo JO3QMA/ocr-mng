@@ -67,7 +67,7 @@ func gatherEvidence(in Input) Evidence {
 		Provider:     in.Result.ProviderLabel(),
 		Model:        strings.TrimSpace(in.Result.LLM.Model),
 		Elapsed:      strings.TrimSpace(in.Result.Summary.Elapsed),
-		WarningLines: failureDetailLines(in),
+		WarningLines: actionableWarningLines(in.Result.Warnings),
 	}
 	if failed, total, ok := in.Result.CoverageFailureCounts(); ok && failed > 0 && failed <= total {
 		ev.FailedItems, ev.TotalItems = failed, total
@@ -83,15 +83,30 @@ func gatherEvidence(in Input) Evidence {
 	return ev
 }
 
-func failureDetailLines(in Input) []string {
-	return ocr.FailureDetailLines(in.Result, in.ErrorMessage)
-}
-
 func isBudgetGuardrail(r ocr.Result, errMsg string) bool {
-	if isProviderUnavailable(r) {
+	if isProviderUnavailable(r) || ocrCompletedWithoutPartial(r) {
 		return false
 	}
-	return ocr.HasBudgetGuardrailSignal(r, errMsg)
+	if ocr.HasBudgetGuardrailSignal(r, "") {
+		return true
+	}
+	msg := strings.ToLower(strings.TrimSpace(errMsg))
+	if !isOCRErrorMessage(msg) {
+		return false
+	}
+	return ocr.HasBudgetGuardrailSignal(ocr.Result{}, errMsg)
+}
+
+func actionableWarningLines(w ocr.Warnings) []string {
+	actionable := w.Actionable()
+	out := make([]string, 0, len(actionable))
+	for _, warn := range actionable {
+		line := warn.Display()
+		if line != "" {
+			out = append(out, line)
+		}
+	}
+	return out
 }
 
 func reviewTimeoutInError(errMsg string) bool {

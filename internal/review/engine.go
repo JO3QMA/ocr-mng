@@ -492,10 +492,12 @@ func (e *Engine) executeReview(ctx context.Context, repo store.RepoView, client 
 	}
 
 	if result.HasReviewWarnings() {
-		if err := ocrFailureError(result, nil); err != nil {
+		if err := ocrFailureError(result, ocrErr); err != nil {
 			return err
 		}
-		return fmt.Errorf("ocr review completed with status %q", result.Status)
+		msg := ocr.AugmentReviewErrorMessage(
+			fmt.Sprintf("ocr review completed with status %q", result.Status), result)
+		return fmt.Errorf("%s", msg)
 	}
 
 	if ocrErr != nil {

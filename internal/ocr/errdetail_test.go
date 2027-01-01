@@ -87,3 +87,39 @@ func TestHasBudgetGuardrailSignal_retry402(t *testing.T) {
 		t.Fatal("expected budget signal from 402")
 	}
 }
+
+func TestHasBudgetGuardrailSignal_ignoresTokenBudgetFlag(t *testing.T) {
+	t.Parallel()
+	exceeded := true
+	result := ocr.Result{Summary: ocr.Summary{BudgetExceeded: &exceeded}}
+	if ocr.HasBudgetGuardrailSignal(result, "") {
+		t.Fatal("summary.budget_exceeded must not imply billing guardrail")
+	}
+}
+
+func TestHasBudgetGuardrailSignal_ignoresColon402(t *testing.T) {
+	t.Parallel()
+	if ocr.HasBudgetGuardrailSignal(ocr.Result{}, "error at foo.go:402 in batch") {
+		t.Fatal(":402 must not match")
+	}
+}
+
+func TestLastFailedAttempt_recovered(t *testing.T) {
+	t.Parallel()
+	result := ocr.Result{
+		RetryReport: ocr.RetryReport{
+			Requests: []ocr.RetryRequest{{
+				Attempts: []ocr.RetryAttempt{
+					{StatusCode: 402, ErrorClass: "billing"},
+					{StatusCode: 200, Outcome: "success"},
+				},
+			}},
+		},
+	}
+	if ocr.FirstFailedHTTPStatus(result.RetryReport) != 0 {
+		t.Fatal("recovered request should not contribute HTTP status")
+	}
+	if ocr.HasBudgetGuardrailSignal(result, "") {
+		t.Fatal("recovered 402 should not signal budget guardrail")
+	}
+}

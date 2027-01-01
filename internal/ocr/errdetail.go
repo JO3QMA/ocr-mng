@@ -9,7 +9,7 @@ import (
 var (
 	subtaskErrorLineRE    = regexp.MustCompile(`(?i)subtask error`)
 	llmCompletionErrorRE  = regexp.MustCompile(`(?i)llm completion error`)
-	budgetGuardrailTextRE = regexp.MustCompile(`(?i)budget[\s_]?guardrail|billing_error|payment required|\b402\b`)
+	budgetGuardrailTextRE = regexp.MustCompile(`(?i)budget[\s_-]?guardrail|billing_error|payment required|\bhttp[:\s]+402\b|\bstatus(?:\s+code)?[:\s]*402\b`)
 )
 
 // FailureDetailLines collects human-readable failure hints from OCR JSON and CLI text.
@@ -91,6 +91,12 @@ func formatHTTPFailure(code int, errorClass string) string {
 }
 
 func lastFailedAttempt(attempts []RetryAttempt) *RetryAttempt {
+	if n := len(attempts); n > 0 {
+		last := attempts[n-1]
+		if isRetrySucceeded(last.Outcome) || (last.StatusCode >= 200 && last.StatusCode < 300) {
+			return nil
+		}
+	}
 	for i := len(attempts) - 1; i >= 0; i-- {
 		att := attempts[i]
 		if isRetrySucceeded(att.Outcome) {
@@ -141,12 +147,10 @@ func stripOCRLogPrefix(line string) string {
 	return line
 }
 
-// HasBudgetGuardrailSignal reports billing / token budget guardrail failures in OCR output or text.
+// HasBudgetGuardrailSignal reports provider billing guardrail failures from OCR JSON fields or text.
+// summary.budget_exceeded (token budget) is intentionally excluded; pass empty Result for text-only checks.
 func HasBudgetGuardrailSignal(r Result, text string) bool {
-	if r.Summary.BudgetExceeded != nil && *r.Summary.BudgetExceeded {
-		return true
-	}
-	if budgetGuardrailTextRE.MatchString(text) {
+	if strings.TrimSpace(text) != "" && budgetGuardrailTextRE.MatchString(text) {
 		return true
 	}
 	for _, w := range r.Warnings.Actionable() {
@@ -161,6 +165,9 @@ func HasBudgetGuardrailSignal(r Result, text string) bool {
 		}
 	}
 	for _, req := range r.RetryReport.Requests {
+		if isRetrySucceeded(req.Outcome) {
+			continue
+		}
 		if att := lastFailedAttempt(req.Attempts); att != nil && att.StatusCode == 402 {
 			return true
 		}
@@ -171,6 +178,15 @@ func HasBudgetGuardrailSignal(r Result, text string) bool {
 // FirstFailedHTTPStatus returns the first non-recovered failing HTTP status from retry_report.
 func FirstFailedHTTPStatus(rep RetryReport) int {
 	for _, req := range rep.Requests {
+		if isRetrySucceeded(req.Outcome) {
+			continue
+		}
+		if n := len(req.Attempts); n > 0 {
+			last := req.Attempts[n-1]
+			if isRetrySucceeded(last.Outcome) || (last.StatusCode >= 200 && last.StatusCode < 300) {
+				continue
+			}
+		}
 		if att := lastFailedAttempt(req.Attempts); att != nil && att.StatusCode > 0 {
 			return att.StatusCode
 		}
