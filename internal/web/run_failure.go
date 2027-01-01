@@ -96,14 +96,22 @@ func buildFailureBannerView(loc i18n.Localizer, ctx runFailureContext) failureBa
 	if !shouldShowFailureBanner(ctx, cls, bannerType) {
 		return failureBannerView{}
 	}
+	failedFilesSection := ""
+	if ctx.Parsed {
+		failedFilesSection = formatFailedCoverageItems(loc, ctx.Result.Manifest.Coverage.Failed)
+	}
 	errMsg := ctx.ErrorMessage
 	if ctx.Parsed {
-		errMsg = ocr.AugmentReviewErrorMessage(errMsg, ctx.Result)
+		if failedFilesSection != "" {
+			errMsg = ocr.AugmentReviewErrorMessageWithoutManifestFailed(errMsg, ctx.Result)
+		} else {
+			errMsg = ocr.AugmentReviewErrorMessage(errMsg, ctx.Result)
+		}
 	}
 	v := failureBannerView{
 		Show:             true,
 		BannerType:       bannerType,
-		TechnicalDetails: buildTechnicalDetails(loc, errMsg, cls),
+		TechnicalDetails: buildTechnicalDetails(loc, errMsg, cls, failedFilesSection),
 		TechnicalOpen:    cls.Category == runfailure.CategoryUnknown,
 		RetryFormVisible: true,
 	}
@@ -120,6 +128,10 @@ func buildFailureBannerView(loc i18n.Localizer, ctx runFailureContext) failureBa
 		v.Title = providerTitle(loc, cls.Evidence)
 		v.Body = providerBody(loc, cls.Evidence, ctx.RunStatus)
 		v.Action = loc.T("run_failure.provider_unavailable.action")
+	case runfailure.CategoryReviewIncomplete:
+		v.Title = loc.T("run_failure.review_incomplete.title")
+		v.Body = reviewIncompleteBody(loc, cls.Evidence)
+		v.Action = loc.T("run_failure.review_incomplete.action")
 	default:
 		v.Title = loc.T("run_detail.failed_banner")
 		// ErrorMessage is shown only inside the open technical-details block.
@@ -156,7 +168,64 @@ func providerPartialCompletionNote(failed, total int) bool {
 	return failed > 0 && total > 0 && failed < total
 }
 
-func buildTechnicalDetails(loc i18n.Localizer, errorMessage string, cls runfailure.Classification) string {
+func reviewIncompleteBody(loc i18n.Localizer, ev runfailure.Evidence) string {
+	failed, total := ev.FailedItems, ev.TotalItems
+	if total <= 0 || failed <= 0 {
+		return loc.T("run_failure.review_incomplete.body_no_counts")
+	}
+	a, b := coverageFormatOrder(loc, total, failed)
+	body := fmt.Sprintf(loc.T("run_failure.review_incomplete.body"), a, b)
+	if providerPartialCompletionNote(failed, total) {
+		body += " " + loc.T("run_failure.review_incomplete.partial_note")
+	}
+	return body
+}
+
+func humanizeFailedItemReason(loc i18n.Localizer, reason string) string {
+	switch ocr.ClassifyFailedItemReason(reason) {
+	case ocr.FailedReasonToolLoop:
+		return loc.T("run_failure.reason.tool_loop_exhausted")
+	default:
+		return strings.TrimSpace(reason)
+	}
+}
+
+func formatFailedCoverageItems(loc i18n.Localizer, failed []ocr.ManifestFailedItem) string {
+	const maxItems = 50
+	displayable := make([]ocr.ManifestFailedItem, 0, len(failed))
+	for _, item := range failed {
+		if strings.TrimSpace(item.Path) != "" {
+			displayable = append(displayable, item)
+		}
+	}
+	if len(displayable) == 0 {
+		return ""
+	}
+	limit := len(displayable)
+	if limit > maxItems {
+		limit = maxItems
+	}
+	var b strings.Builder
+	for i := 0; i < limit; i++ {
+		item := displayable[i]
+		path := strings.TrimSpace(item.Path)
+		reason := humanizeFailedItemReason(loc, item.Reason)
+		if reason == "" {
+			reason = loc.T("run_failure.reason.unknown")
+		}
+		if i > 0 {
+			b.WriteString("\n")
+		}
+		fmt.Fprintf(&b, loc.T("run_failure.technical.failed_item_line"), path, reason)
+	}
+	if len(displayable) > maxItems {
+		b.WriteString("\n")
+		b.WriteString(loc.T("run_failure.technical.failed_items_truncated"))
+	}
+	return b.String()
+}
+
+func buildTechnicalDetails(loc i18n.Localizer, errorMessage string, cls runfailure.Classification, failedFilesSection string) string {
 	var b strings.Builder
 	if msg := strings.TrimSpace(errorMessage); msg != "" {
 		b.WriteString(msg)
@@ -183,6 +252,9 @@ func buildTechnicalDetails(loc i18n.Localizer, errorMessage string, cls runfailu
 	}
 	if cls.Evidence.TotalItems > 0 && cls.Evidence.FailedItems > 0 {
 		appendSection("", fmt.Sprintf(loc.T("run_failure.technical.coverage"), cls.Evidence.FailedItems, cls.Evidence.TotalItems))
+	}
+	if failedFilesSection != "" {
+		appendSection(loc.T("run_failure.technical.failed_files_heading"), failedFilesSection)
 	}
 	if cls.Evidence.HTTPStatus > 0 {
 		appendSection("", fmt.Sprintf(loc.T("run_failure.technical.http_status"), cls.Evidence.HTTPStatus))
@@ -232,6 +304,8 @@ func dashboardChipLabel(loc i18n.Localizer, cat runfailure.Category, ev runfailu
 			return loc.T("run_failure.provider_unavailable.chip"), true
 		}
 		return loc.T("run_failure.provider_unavailable.chip_no_status"), true
+	case runfailure.CategoryReviewIncomplete:
+		return loc.T("run_failure.review_incomplete.chip"), true
 	default:
 		return "", false
 	}
@@ -256,6 +330,13 @@ func dashboardFailureSummary(loc i18n.Localizer, ctx runFailureContext, cls runf
 			return loc.T("run_failure.provider_unavailable.dashboard_summary_short")
 		}
 		return loc.T("run_failure.provider_unavailable.dashboard_summary_short_no_status")
+	case runfailure.CategoryReviewIncomplete:
+		ev := cls.Evidence
+		if ev.TotalItems > 0 && ev.FailedItems > 0 {
+			a, b := coverageFormatOrder(loc, ev.TotalItems, ev.FailedItems)
+			return fmt.Sprintf(loc.T("run_failure.review_incomplete.dashboard_summary"), a, b)
+		}
+		return loc.T("run_failure.review_incomplete.dashboard_summary_short")
 	default:
 		return dashboardErrorSummary(ctx.ErrorMessage)
 	}

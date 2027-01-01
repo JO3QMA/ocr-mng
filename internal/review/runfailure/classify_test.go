@@ -129,6 +129,34 @@ func TestClassify_partialWithoutProviderSignals_unknown(t *testing.T) {
 	}
 }
 
+func TestClassify_partialToolLoopReviewIncomplete(t *testing.T) {
+	const reason = "stopped after repeated rounds without a usable tool result"
+	result := ocr.Result{
+		Status:  "partial",
+		Message: "Review partially complete: 5 finding(s); 4 of 21 selected item(s) failed.",
+		Manifest: ocr.Manifest{
+			TerminalState: "partial",
+			Coverage: ocr.ManifestCoverage{
+				Selected:  21,
+				Completed: 17,
+				Failed: []ocr.ManifestFailedItem{
+					{Path: "internal/usecase/a.go", Reason: reason},
+					{Path: "internal/usecase/b.go", Reason: reason},
+					{Path: "internal/usecase/c.go", Reason: reason},
+					{Path: "internal/usecase/d.go", Reason: reason},
+				},
+			},
+		},
+	}
+	cls := runfailure.ClassifyReviewRunFailure(runfailure.Input{Result: result})
+	if cls.Category != runfailure.CategoryReviewIncomplete {
+		t.Fatalf("got %q", cls.Category)
+	}
+	if cls.Evidence.FailedItems != 4 || cls.Evidence.TotalItems != 21 {
+		t.Fatalf("coverage %+v", cls.Evidence)
+	}
+}
+
 func TestClassify_completedWithErrors_unknown(t *testing.T) {
 	result := ocr.Result{Status: "completed_with_errors"}
 	cls := runfailure.ClassifyReviewRunFailure(runfailure.Input{Result: result})

@@ -52,6 +52,29 @@ func TestFailureDetailLines_budgetSample(t *testing.T) {
 	}
 }
 
+func TestAugmentReviewErrorMessageWithoutManifestFailed_omitsFailedPaths(t *testing.T) {
+	t.Parallel()
+	base := "ocr review completed with status \"partial\""
+	result := ocr.Result{
+		Manifest: ocr.Manifest{
+			Coverage: ocr.ManifestCoverage{
+				Failed: []ocr.ManifestFailedItem{{
+					Path:   "a.go",
+					Reason: "stopped after repeated rounds without a usable tool result",
+				}},
+			},
+		},
+	}
+	got := ocr.AugmentReviewErrorMessageWithoutManifestFailed(base, result)
+	if strings.Contains(got, "a.go:") {
+		t.Fatalf("manifest failed line should be omitted, got %q", got)
+	}
+	full := ocr.AugmentReviewErrorMessage(base, result)
+	if !strings.Contains(full, "a.go:") {
+		t.Fatalf("full augment should keep failed line, got %q", full)
+	}
+}
+
 func TestAugmentReviewErrorMessage_appendsDetails(t *testing.T) {
 	t.Parallel()
 	base := "ocr review: review failed: all 1 file review(s) failed — check your LLM configuration and API key"

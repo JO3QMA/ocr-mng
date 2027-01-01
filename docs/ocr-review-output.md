@@ -70,7 +70,7 @@ Review Run 詳細の失敗バナーとダッシュボード失敗一覧は、共
 
 | データ源 | 用途 |
 |----------|------|
-| パース済み `ocr.Result`（`warnings`, `status`, `manifest`, `retry_report`, `llm`, `summary`） | 時間切れ（`review_round_failed` + deadline 文言）、課金・予算（HTTP 402 / `budget_guardrail`）、プロバイダ 503（`partial` + `retry_report` / manifest）、カバレッジ件数、プロバイダ名 |
+| パース済み `ocr.Result`（`warnings`, `status`, `manifest`, `retry_report`, `llm`, `summary`） | 時間切れ（`review_round_failed` + deadline 文言）、課金・予算（HTTP 402 / `budget_guardrail`）、プロバイダ 503（`partial` + `retry_report` / manifest）、**ツール打ち切り**（`manifest.coverage.failed[].reason` に `repeated rounds` と `usable tool result` の両方を含む文言が過半数）、カバレッジ件数、プロバイダ名。`failed[].reason` は Run 詳細の技術詳細でファイル単位に表示し、既知の英文は `run_failure.reason.*` に言い換える |
 | `review_runs.error_message` | 技術詳細ブロック、未分類時の本文フォールバック |
 | `OCROutputPath` の JSON | 詳細・ダッシュボードで上記 Result を再構築 |
 

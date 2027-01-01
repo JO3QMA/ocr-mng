@@ -1,6 +1,7 @@
 package web
 
 import (
+	"fmt"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
@@ -65,6 +66,48 @@ func TestBuildFailureBanner_providerPartial_successWarning(t *testing.T) {
 	}
 	if !strings.Contains(b.Title, "HTTP 503") {
 		t.Fatalf("title %q", b.Title)
+	}
+}
+
+func TestBuildFailureBanner_reviewIncomplete(t *testing.T) {
+	const reason = "stopped after repeated rounds without a usable tool result"
+	loc := testPage().L
+	ctx := runFailureContext{
+		RunStatus: "failed",
+		Result: ocr.Result{
+			Status: "partial",
+			Manifest: ocr.Manifest{
+				TerminalState: "partial",
+				Coverage: ocr.ManifestCoverage{
+					Selected:  21,
+					Completed: 17,
+					Failed: []ocr.ManifestFailedItem{
+						{Path: "internal/usecase/a.go", Reason: reason},
+					},
+				},
+			},
+		},
+		Parsed:       true,
+		ErrorMessage: `ocr review completed with status "partial"`,
+	}
+	b := buildFailureBannerView(loc, ctx)
+	if !b.Show || b.Title != "一部のファイルをレビューできませんでした" {
+		t.Fatalf("banner %+v", b)
+	}
+	if !strings.Contains(b.Body, "ツール操作") {
+		t.Fatalf("body %q", b.Body)
+	}
+	if !strings.Contains(b.TechnicalDetails, "internal/usecase/a.go") {
+		t.Fatalf("technical %q", b.TechnicalDetails)
+	}
+	if !strings.Contains(b.TechnicalDetails, "ツールを繰り返し誤用") {
+		t.Fatalf("technical %q", b.TechnicalDetails)
+	}
+	if strings.Contains(b.TechnicalDetails, reason) {
+		t.Fatalf("raw English reason should not duplicate localized section: %q", b.TechnicalDetails)
+	}
+	if b.TechnicalOpen {
+		t.Fatal("known category should start collapsed")
 	}
 }
 
@@ -142,12 +185,41 @@ func TestDashboardFailedRunView_fromOCRFile(t *testing.T) {
 	}
 }
 
+func TestFormatFailedCoverageItems_noTruncationAt50(t *testing.T) {
+	loc := testPage().L
+	const reason = "stopped after repeated rounds without a usable tool result"
+	failed := make([]ocr.ManifestFailedItem, 50)
+	for i := range failed {
+		failed[i] = ocr.ManifestFailedItem{Path: fmt.Sprintf("file%d.go", i), Reason: reason}
+	}
+	out := formatFailedCoverageItems(loc, failed)
+	if strings.Contains(out, loc.T("run_failure.technical.failed_items_truncated")) {
+		t.Fatalf("50 items should not truncate: %q", out)
+	}
+}
+
+func TestFormatFailedCoverageItems_truncatesAt51(t *testing.T) {
+	loc := testPage().L
+	const reason = "stopped after repeated rounds without a usable tool result"
+	failed := make([]ocr.ManifestFailedItem, 51)
+	for i := range failed {
+		failed[i] = ocr.ManifestFailedItem{Path: fmt.Sprintf("file%d.go", i), Reason: reason}
+	}
+	out := formatFailedCoverageItems(loc, failed)
+	if !strings.Contains(out, loc.T("run_failure.technical.failed_items_truncated")) {
+		t.Fatal("expected truncation marker")
+	}
+	if strings.Contains(out, "file50.go") {
+		t.Fatalf("file50 should be omitted: %q", out)
+	}
+}
+
 func TestBuildTechnicalDetails_includesWarnings(t *testing.T) {
 	loc := testPage().L
 	cls := runfailure.ClassifyReviewRunFailure(runfailure.Input{
 		Result: ocr.Result{Warnings: ocr.Warnings{{Message: "boom"}}},
 	})
-	details := buildTechnicalDetails(loc, "err msg", cls)
+	details := buildTechnicalDetails(loc, "err msg", cls, "")
 	if !strings.Contains(details, "err msg") || !strings.Contains(details, "boom") {
 		t.Fatalf("details %q", details)
 	}
