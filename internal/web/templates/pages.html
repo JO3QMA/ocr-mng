@@ -159,14 +159,14 @@ dlg.querySelectorAll("a").forEach(function(a){a.addEventListener("click",functio
 {{$w := .}}
 <div class="llm-rotation" data-field="{{$w.FieldName}}" data-row-prefix="{{$w.Labels.RowPrefix}}" data-remove-label="{{$w.Labels.RemoveRow}}" data-require-min="{{$w.RequireMin}}" data-option-count="{{$w.OptionCount}}" role="group" aria-labelledby="llm-rotation-label-{{$w.FieldName}}">
 <div class="llm-rotation-rows">
-{{range $i, $val := $w.Values}}
+{{range $i, $row := $w.Rows}}
 <div class="llm-rotation-row-item">
 <label class="dads-u-visually-hidden" for="llm-rotation-{{$w.FieldName}}-{{$i}}">{{$w.Labels.RowPrefix}} {{add $i 1}}</label>
 <span class="dads-select"><span class="dads-select__control">
 <select class="llm-rotation-row dads-select__select" id="llm-rotation-{{$w.FieldName}}-{{$i}}" name="{{$w.FieldName}}" data-size="md">
 <option value="0:0">{{$w.Labels.ClearRow}}</option>
-{{range $w.Options}}
-<option value="{{.Value}}" {{if eq .Value $val}}selected{{end}}>{{.Label}}</option>
+{{range $row.Options}}
+<option value="{{.Value}}" {{if eq .Value $row.Value}}selected{{end}}>{{.Label}}</option>
 {{end}}
 </select>
 <svg class="dads-select__chevron" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 17L3 8L4 7L12 15L20 7L21 8L12 17Z" fill="currentcolor"/></svg>
