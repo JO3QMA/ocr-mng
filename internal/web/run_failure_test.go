@@ -1,6 +1,7 @@
 package web
 
 import (
+	"fmt"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
@@ -178,6 +179,35 @@ func TestDashboardFailedRunView_fromOCRFile(t *testing.T) {
 	}
 	if !strings.Contains(v.ErrorSummary, "20 ファイル中 18 件") {
 		t.Fatalf("summary %q", v.ErrorSummary)
+	}
+}
+
+func TestFormatFailedCoverageItems_noTruncationAt50(t *testing.T) {
+	loc := testPage().L
+	const reason = "stopped after repeated rounds without a usable tool result"
+	failed := make([]ocr.ManifestFailedItem, 50)
+	for i := range failed {
+		failed[i] = ocr.ManifestFailedItem{Path: fmt.Sprintf("file%d.go", i), Reason: reason}
+	}
+	out := formatFailedCoverageItems(loc, failed)
+	if strings.Contains(out, loc.T("run_failure.technical.failed_items_truncated")) {
+		t.Fatalf("50 items should not truncate: %q", out)
+	}
+}
+
+func TestFormatFailedCoverageItems_truncatesAt51(t *testing.T) {
+	loc := testPage().L
+	const reason = "stopped after repeated rounds without a usable tool result"
+	failed := make([]ocr.ManifestFailedItem, 51)
+	for i := range failed {
+		failed[i] = ocr.ManifestFailedItem{Path: fmt.Sprintf("file%d.go", i), Reason: reason}
+	}
+	out := formatFailedCoverageItems(loc, failed)
+	if !strings.Contains(out, loc.T("run_failure.technical.failed_items_truncated")) {
+		t.Fatal("expected truncation marker")
+	}
+	if strings.Contains(out, "file50.go") {
+		t.Fatalf("file50 should be omitted: %q", out)
 	}
 }
 

@@ -183,30 +183,36 @@ func humanizeFailedItemReason(loc i18n.Localizer, reason string) string {
 }
 
 func formatFailedCoverageItems(loc i18n.Localizer, failed []ocr.ManifestFailedItem) string {
-	if len(failed) == 0 {
+	const maxItems = 50
+	displayable := make([]ocr.ManifestFailedItem, 0, len(failed))
+	for _, item := range failed {
+		if strings.TrimSpace(item.Path) != "" {
+			displayable = append(displayable, item)
+		}
+	}
+	if len(displayable) == 0 {
 		return ""
 	}
+	limit := len(displayable)
+	if limit > maxItems {
+		limit = maxItems
+	}
 	var b strings.Builder
-	shown := 0
-	for _, item := range failed {
+	for i := 0; i < limit; i++ {
+		item := displayable[i]
 		path := strings.TrimSpace(item.Path)
-		if path == "" {
-			continue
-		}
 		reason := humanizeFailedItemReason(loc, item.Reason)
 		if reason == "" {
 			reason = loc.T("run_failure.reason.unknown")
 		}
-		if b.Len() > 0 {
+		if i > 0 {
 			b.WriteString("\n")
 		}
-		b.WriteString(fmt.Sprintf(loc.T("run_failure.technical.failed_item_line"), path, reason))
-		shown++
-		if shown >= 50 {
-			b.WriteString("\n")
-			b.WriteString(loc.T("run_failure.technical.failed_items_truncated"))
-			break
-		}
+		fmt.Fprintf(&b, loc.T("run_failure.technical.failed_item_line"), path, reason)
+	}
+	if len(displayable) > maxItems {
+		b.WriteString("\n")
+		b.WriteString(loc.T("run_failure.technical.failed_items_truncated"))
 	}
 	return b.String()
 }

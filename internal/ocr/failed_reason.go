@@ -19,7 +19,8 @@ func ClassifyFailedItemReason(reason string) FailedReasonKind {
 	return FailedReasonUnknown
 }
 
-// ToolLoopMajorityInManifest reports whether most manifest failed items hit the tool-loop stop.
+// ToolLoopMajorityInManifest reports whether tool-loop failures use the same threshold
+// as providerMajorityInManifest (n*2 >= len, at least half of failed items).
 func ToolLoopMajorityInManifest(m Manifest) bool {
 	failed := m.Coverage.Failed
 	if len(failed) == 0 {
