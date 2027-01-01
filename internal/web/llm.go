@@ -194,13 +194,38 @@ func llmRotationValues(pairs []store.LLMPair) []string {
 	return out
 }
 
+type llmRotationRow struct {
+	Value   string
+	Options []llmPairOption
+}
+
 type llmRotationWidget struct {
 	FieldName   string
 	RequireMin  bool
-	Values      []string
+	Rows        []llmRotationRow
 	Options     []llmPairOption
 	OptionCount int
 	Labels      llmRotationUILabels
+}
+
+// llmPairOptionsForRow lists master options for one rotation row, omitting
+// pairs already chosen in other rows (same rules as the client refreshOptions).
+func llmPairOptionsForRow(all []llmPairOption, values []string, rowIdx int, rowVal string) []llmPairOption {
+	usedElse := map[string]bool{}
+	for j, v := range values {
+		if j == rowIdx || v == "" || v == "0:0" {
+			continue
+		}
+		usedElse[v] = true
+	}
+	out := make([]llmPairOption, 0, len(all))
+	for _, opt := range all {
+		if usedElse[opt.Value] && opt.Value != rowVal {
+			continue
+		}
+		out = append(out, opt)
+	}
+	return out
 }
 
 type llmRotationUILabels struct {
@@ -217,10 +242,17 @@ func buildLLMRotationWidget(l i18n.Localizer, fieldName string, requireMin bool,
 	if len(values) == 0 {
 		values = []string{"0:0"}
 	}
+	rows := make([]llmRotationRow, len(values))
+	for i, v := range values {
+		rows[i] = llmRotationRow{
+			Value:   v,
+			Options: llmPairOptionsForRow(opts, values, i, v),
+		}
+	}
 	return llmRotationWidget{
 		FieldName:   fieldName,
 		RequireMin:  requireMin,
-		Values:      values,
+		Rows:        rows,
 		Options:     opts,
 		OptionCount: len(opts),
 		Labels: llmRotationUILabels{
