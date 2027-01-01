@@ -15,6 +15,10 @@ var (
 // FailureDetailLines collects human-readable failure hints from OCR JSON and CLI text.
 // auxiliaryText is typically stderr or a stored error_message that may repeat generic OCR exit text.
 func FailureDetailLines(r Result, auxiliaryText string) []string {
+	return failureDetailLines(r, auxiliaryText, true)
+}
+
+func failureDetailLines(r Result, auxiliaryText string, includeManifestFailed bool) []string {
 	seen := make(map[string]struct{})
 	var lines []string
 	add := func(s string) {
@@ -31,16 +35,18 @@ func FailureDetailLines(r Result, auxiliaryText string) []string {
 	for _, w := range r.Warnings.Actionable() {
 		add(w.Display())
 	}
-	for _, item := range r.Manifest.Coverage.Failed {
-		path := strings.TrimSpace(item.Path)
-		reason := strings.TrimSpace(item.Reason)
-		switch {
-		case path != "" && reason != "":
-			add(path + ": " + reason)
-		case reason != "":
-			add(reason)
-		case path != "":
-			add(path)
+	if includeManifestFailed {
+		for _, item := range r.Manifest.Coverage.Failed {
+			path := strings.TrimSpace(item.Path)
+			reason := strings.TrimSpace(item.Reason)
+			switch {
+			case path != "" && reason != "":
+				add(path + ": " + reason)
+			case reason != "":
+				add(reason)
+			case path != "":
+				add(path)
+			}
 		}
 	}
 	for _, req := range r.RetryReport.Requests {
@@ -196,8 +202,18 @@ func FirstFailedHTTPStatus(rep RetryReport) int {
 
 // AugmentReviewErrorMessage appends FailureDetailLines not already contained in base.
 func AugmentReviewErrorMessage(base string, r Result) string {
+	return augmentReviewErrorMessage(base, r, true)
+}
+
+// AugmentReviewErrorMessageWithoutManifestFailed is for UIs that render manifest
+// failed items separately (e.g. localized per-file reasons).
+func AugmentReviewErrorMessageWithoutManifestFailed(base string, r Result) string {
+	return augmentReviewErrorMessage(base, r, false)
+}
+
+func augmentReviewErrorMessage(base string, r Result, includeManifestFailed bool) string {
 	base = strings.TrimSpace(base)
-	details := FailureDetailLines(r, base)
+	details := failureDetailLines(r, base, includeManifestFailed)
 	if len(details) == 0 {
 		return base
 	}

@@ -103,6 +103,9 @@ func TestBuildFailureBanner_reviewIncomplete(t *testing.T) {
 	if !strings.Contains(b.TechnicalDetails, "ツールを繰り返し誤用") {
 		t.Fatalf("technical %q", b.TechnicalDetails)
 	}
+	if strings.Contains(b.TechnicalDetails, reason) {
+		t.Fatalf("raw English reason should not duplicate localized section: %q", b.TechnicalDetails)
+	}
 	if b.TechnicalOpen {
 		t.Fatal("known category should start collapsed")
 	}
@@ -216,7 +219,7 @@ func TestBuildTechnicalDetails_includesWarnings(t *testing.T) {
 	cls := runfailure.ClassifyReviewRunFailure(runfailure.Input{
 		Result: ocr.Result{Warnings: ocr.Warnings{{Message: "boom"}}},
 	})
-	details := buildTechnicalDetails(loc, "err msg", cls, ocr.Result{})
+	details := buildTechnicalDetails(loc, "err msg", cls, "")
 	if !strings.Contains(details, "err msg") || !strings.Contains(details, "boom") {
 		t.Fatalf("details %q", details)
 	}

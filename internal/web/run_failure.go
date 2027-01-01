@@ -96,14 +96,22 @@ func buildFailureBannerView(loc i18n.Localizer, ctx runFailureContext) failureBa
 	if !shouldShowFailureBanner(ctx, cls, bannerType) {
 		return failureBannerView{}
 	}
+	failedFilesSection := ""
+	if ctx.Parsed {
+		failedFilesSection = formatFailedCoverageItems(loc, ctx.Result.Manifest.Coverage.Failed)
+	}
 	errMsg := ctx.ErrorMessage
 	if ctx.Parsed {
-		errMsg = ocr.AugmentReviewErrorMessage(errMsg, ctx.Result)
+		if failedFilesSection != "" {
+			errMsg = ocr.AugmentReviewErrorMessageWithoutManifestFailed(errMsg, ctx.Result)
+		} else {
+			errMsg = ocr.AugmentReviewErrorMessage(errMsg, ctx.Result)
+		}
 	}
 	v := failureBannerView{
 		Show:             true,
 		BannerType:       bannerType,
-		TechnicalDetails: buildTechnicalDetails(loc, errMsg, cls, ctx.Result),
+		TechnicalDetails: buildTechnicalDetails(loc, errMsg, cls, failedFilesSection),
 		TechnicalOpen:    cls.Category == runfailure.CategoryUnknown,
 		RetryFormVisible: true,
 	}
@@ -217,7 +225,7 @@ func formatFailedCoverageItems(loc i18n.Localizer, failed []ocr.ManifestFailedIt
 	return b.String()
 }
 
-func buildTechnicalDetails(loc i18n.Localizer, errorMessage string, cls runfailure.Classification, result ocr.Result) string {
+func buildTechnicalDetails(loc i18n.Localizer, errorMessage string, cls runfailure.Classification, failedFilesSection string) string {
 	var b strings.Builder
 	if msg := strings.TrimSpace(errorMessage); msg != "" {
 		b.WriteString(msg)
@@ -245,8 +253,8 @@ func buildTechnicalDetails(loc i18n.Localizer, errorMessage string, cls runfailu
 	if cls.Evidence.TotalItems > 0 && cls.Evidence.FailedItems > 0 {
 		appendSection("", fmt.Sprintf(loc.T("run_failure.technical.coverage"), cls.Evidence.FailedItems, cls.Evidence.TotalItems))
 	}
-	if lines := formatFailedCoverageItems(loc, result.Manifest.Coverage.Failed); lines != "" {
-		appendSection(loc.T("run_failure.technical.failed_files_heading"), lines)
+	if failedFilesSection != "" {
+		appendSection(loc.T("run_failure.technical.failed_files_heading"), failedFilesSection)
 	}
 	if cls.Evidence.HTTPStatus > 0 {
 		appendSection("", fmt.Sprintf(loc.T("run_failure.technical.http_status"), cls.Evidence.HTTPStatus))

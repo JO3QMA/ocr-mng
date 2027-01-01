@@ -8,15 +8,24 @@ type FailedReasonKind string
 const (
 	FailedReasonUnknown  FailedReasonKind = "unknown"
 	FailedReasonToolLoop FailedReasonKind = "tool_loop"
+
+	// OCR tool-loop stop phrases (keep in sync with docs/ocr-review-output.md).
+	failedReasonToolLoopRepeatedRounds = "repeated rounds"
+	failedReasonToolLoopUsableResult     = "usable tool result"
 )
 
 // ClassifyFailedItemReason maps a raw OCR failure reason to a known kind.
 func ClassifyFailedItemReason(reason string) FailedReasonKind {
-	r := strings.ToLower(strings.TrimSpace(reason))
-	if strings.Contains(r, "stopped after repeated rounds without a usable tool result") {
+	if isToolLoopFailedReason(reason) {
 		return FailedReasonToolLoop
 	}
 	return FailedReasonUnknown
+}
+
+func isToolLoopFailedReason(reason string) bool {
+	r := strings.ToLower(strings.TrimSpace(reason))
+	return strings.Contains(r, failedReasonToolLoopRepeatedRounds) &&
+		strings.Contains(r, failedReasonToolLoopUsableResult)
 }
 
 // ToolLoopMajorityInManifest reports whether tool-loop failures use the same threshold

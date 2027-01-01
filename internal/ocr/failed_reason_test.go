@@ -3,9 +3,13 @@ package ocr
 import "testing"
 
 func TestClassifyFailedItemReason_toolLoop(t *testing.T) {
-	raw := "stopped after repeated rounds without a usable tool result"
-	if ClassifyFailedItemReason(raw) != FailedReasonToolLoop {
-		t.Fatalf("got %q", ClassifyFailedItemReason(raw))
+	for _, raw := range []string{
+		"stopped after repeated rounds without a usable tool result",
+		"stopped after repeated rounds without any usable tool result",
+	} {
+		if ClassifyFailedItemReason(raw) != FailedReasonToolLoop {
+			t.Fatalf("%q got %q", raw, ClassifyFailedItemReason(raw))
+		}
 	}
 }
 
