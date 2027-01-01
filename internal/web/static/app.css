@@ -606,6 +606,10 @@ body {
   min-width: 12rem;
 }
 
+.llm-rotation-add {
+  margin-top: 0.75rem;
+}
+
 .rm-danger-zone-actions {
   display: flex;
   flex-wrap: wrap;
